@@ -4,12 +4,12 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ImageDecoder;
-import android.graphics.Canvas;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.view.Surface;
 
 import java.io.File;
@@ -46,7 +46,14 @@ final class MotionPhotoExporter {
             int track = -1;
             boolean started = false;
             int frames = Math.max(2, Math.round(settings.duration * 30));
+            long startNanos = SystemClock.elapsedRealtimeNanos();
             for (int i = 0; i < frames; i++) {
+                long dueNanos = startNanos + i * 1_000_000_000L / 30;
+                while (SystemClock.elapsedRealtimeNanos() < dueNanos) {
+                    long remainingMillis = (dueNanos - SystemClock.elapsedRealtimeNanos()) / 1_000_000L;
+                    if (remainingMillis > 1) Thread.sleep(remainingMillis - 1);
+                    else Thread.yield();
+                }
                 Canvas canvas = surface.lockHardwareCanvas();
                 try { MotionRenderer.draw(canvas, bitmap, settings, i / (float) (frames - 1)); }
                 finally { surface.unlockCanvasAndPost(canvas); }
@@ -92,7 +99,7 @@ final class MotionPhotoExporter {
             Bitmap cover = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             try {
                 MotionRenderer.draw(new Canvas(cover), bitmap, settings, .5f);
-                return MotionPhotoWriter.save(context, cover, temporary, name);
+                return VivoPairWriter.save(context, cover, temporary, name);
             } finally { cover.recycle(); }
         } finally {
             bitmap.recycle();

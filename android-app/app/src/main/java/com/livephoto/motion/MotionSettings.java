@@ -7,15 +7,16 @@ final class MotionSettings {
     static final String[] MODES = {"随机", "组合", "运镜", "形变"};
     static final String[] MOTIONS = {"推近", "拉远", "左移", "右移", "上移", "下移", "斜向"};
     static final String[] SHAPES = {"纵向伸缩", "横向伸缩", "仿射倾斜", "轻微侧倾", "镜头呼吸"};
-    int ratio, mode, motion, shape;
+    static final String[] RANDOM_SCOPES = {"组合随机", "仅运镜", "仅形变"};
+    int ratio, mode, motion, shape, randomScope;
     float duration = 3f, motionStrength = .075f, shapeStrength = 1f;
 
     MotionSettings resolved(Random random) {
         MotionSettings copy = new MotionSettings();
-        copy.ratio = ratio; copy.mode = mode; copy.motion = motion; copy.shape = shape;
+        copy.ratio = ratio; copy.mode = mode; copy.motion = motion; copy.shape = shape; copy.randomScope = randomScope;
         copy.duration = duration; copy.motionStrength = motionStrength; copy.shapeStrength = shapeStrength;
         if (copy.mode == 0) {
-            copy.mode = 1;
+            copy.mode = randomScope == 0 ? 1 : randomScope == 1 ? 2 : 3;
             copy.motion = random.nextInt(MOTIONS.length);
             copy.shape = random.nextInt(SHAPES.length);
         }

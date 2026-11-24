@@ -12,16 +12,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.WindowInsets;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.SeekBar;
-import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -37,8 +33,10 @@ public final class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PreviewView preview;
     private TextView status, counter;
-    private Button export, next;
-    private LinearLayout motionRow, shapeRow, advancedRows;
+    private Button export;
+    private LinearLayout motionRow, shapeRow, randomRow, advancedRows, thumbnails;
+    private TextView randomResult;
+    private long previewStart = System.currentTimeMillis();
     private int selected;
     private boolean busy;
 
@@ -75,6 +73,11 @@ public final class MainActivity extends Activity {
         counter.setGravity(android.view.Gravity.CENTER);
         content.addView(counter, spaced(-1, dp(36), 4));
 
+        HorizontalScrollView strip = new HorizontalScrollView(this);
+        strip.setHorizontalScrollBarEnabled(false);
+        thumbnails = new LinearLayout(this); thumbnails.setOrientation(LinearLayout.HORIZONTAL);
+        strip.addView(thumbnails);
+        content.addView(strip, spaced(-1, -2, 4));
         Button pick = primaryButton("选择 / 更换照片");
         content.addView(pick, spaced(-1, dp(48), 4));
         pick.setOnClickListener(v -> {
@@ -83,22 +86,36 @@ public final class MainActivity extends Activity {
             intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             startActivityForResult(intent, PICK_IMAGES);
         });
-        next = secondaryButton("预览下一张");
-        next.setVisibility(View.GONE);
-        content.addView(next, spaced(-1, dp(44), 8));
-        next.setOnClickListener(v -> { if (!images.isEmpty()) { selected = (selected + 1) % images.size(); loadPreview(); } });
+        Button replay = secondaryButton("重新预览");
+        replay.setOnClickListener(v -> replayPreview());
+        content.addView(replay, spaced(-1, dp(44), 8));
 
         LinearLayout card = column();
         card.setPadding(dp(14), dp(14), dp(14), dp(14));
         card.setBackground(round(Color.WHITE, 18));
         content.addView(card, spaced(-1, -2, 16));
         card.addView(text("效果设置", 17, Color.rgb(30, 34, 42)));
-        spinner(card, "画面比例", MotionSettings.RATIOS, value -> { settings.ratio = value; resizePreview(); preview.invalidate(); });
-        spinner(card, "效果类型", MotionSettings.MODES, value -> { settings.mode = value; updateMode(); preview.invalidate(); });
+        choiceGrid(card, "画面比例", MotionSettings.RATIOS, value -> { settings.ratio = value; resizePreview(); preview.invalidate(); });
+        choiceGrid(card, "效果类型", MotionSettings.MODES, value -> { settings.mode = value; if (value == 0) randomizeAll(); updateMode(); preview.invalidate(); });
+        randomRow = column(); card.addView(randomRow);
+        choiceGrid(randomRow, "随机内容", MotionSettings.RANDOM_SCOPES, value -> {
+            settings.randomScope = value; randomizeAll(); updateMode();
+        });
+        LinearLayout reroll = new LinearLayout(this); reroll.setOrientation(LinearLayout.HORIZONTAL);
+        randomRow.addView(reroll, spaced(-1, dp(44), 8));
+        Button current = secondaryButton("重抽本张");
+        Button all = secondaryButton("重抽全部");
+        reroll.addView(current, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams allParams = new LinearLayout.LayoutParams(0, -1, 1); allParams.leftMargin = dp(8);
+        reroll.addView(all, allParams);
+        current.setOnClickListener(v -> randomizeCurrent());
+        all.setOnClickListener(v -> randomizeAll());
+        randomResult = text("", 13, Color.rgb(100, 107, 117));
+        randomRow.addView(randomResult, spaced(-1, -2, 8));
         motionRow = column(); card.addView(motionRow);
-        spinner(motionRow, "选择运镜", MotionSettings.MOTIONS, value -> { settings.motion = value; preview.invalidate(); });
+        choiceGrid(motionRow, "选择运镜", MotionSettings.MOTIONS, value -> { settings.motion = value; preview.invalidate(); });
         shapeRow = column(); card.addView(shapeRow);
-        spinner(shapeRow, "选择形变", MotionSettings.SHAPES, value -> { settings.shape = value; preview.invalidate(); });
+        choiceGrid(shapeRow, "选择形变", MotionSettings.SHAPES, value -> { settings.shape = value; preview.invalidate(); });
         Switch advanced = new Switch(this); advanced.setText("高级参数"); advanced.setTextSize(14);
         card.addView(advanced, spaced(-1, dp(48), 6));
         advancedRows = column(); advancedRows.setVisibility(View.GONE); card.addView(advancedRows);
@@ -140,29 +157,65 @@ public final class MainActivity extends Activity {
         view.setTextColor(Color.rgb(41, 108, 209)); view.setBackground(round(Color.rgb(230, 238, 250), 12)); return view;
     }
     private interface OnSelection { void set(int value); }
-    private void spinner(LinearLayout parent, String label, String[] choices, OnSelection action) {
+    private void choiceGrid(LinearLayout parent, String label, String[] choices, OnSelection action) {
         parent.addView(text(label, 13, Color.rgb(100, 107, 117)), spaced(-1, -2, 12));
-        Spinner picker = new Spinner(this);
-        picker.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, choices));
-        parent.addView(picker, new LinearLayout.LayoutParams(-1, dp(42)));
-        picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            public void onNothingSelected(AdapterView<?> parent) {}
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { action.set(position); }
-        });
+        LinearLayout list = column();
+        parent.addView(list, spaced(-1, -2, 6));
+        ArrayList<Button> buttons = new ArrayList<>();
+        for (int i = 0; i < choices.length; i++) {
+            if (i % 4 == 0) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                list.addView(row, spaced(-1, dp(38), i == 0 ? 0 : 6));
+            }
+            int index = i;
+            Button option = new Button(this);
+            option.setText(choices[i]); option.setTextSize(12); option.setAllCaps(false);
+            option.setPadding(0, 0, 0, 0); option.setMinHeight(0); option.setMinimumHeight(0);
+            LinearLayout row = (LinearLayout) list.getChildAt(list.getChildCount() - 1);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+            if (i % 4 != 0) params.leftMargin = dp(6);
+            row.addView(option, params);
+            buttons.add(option);
+            option.setOnClickListener(v -> {
+                for (int j = 0; j < buttons.size(); j++) styleChoice(buttons.get(j), j == index);
+                action.set(index);
+            });
+        }
+        for (int i = 0; i < buttons.size(); i++) styleChoice(buttons.get(i), i == 0);
+    }
+    private void styleChoice(Button button, boolean selected) {
+        button.setTextColor(selected ? Color.WHITE : Color.rgb(46, 54, 65));
+        button.setBackground(round(selected ? Color.rgb(41, 108, 209) : Color.rgb(239, 242, 246), 9));
     }
     private void slider(LinearLayout parent, String label, int min, int max, int initial, OnSelection action) {
-        parent.addView(text(label, 13, Color.rgb(100, 107, 117)), spaced(-1, -2, 10));
+        LinearLayout heading = new LinearLayout(this); heading.setOrientation(LinearLayout.HORIZONTAL);
+        parent.addView(heading, spaced(-1, -2, 10));
+        TextView caption = text(label, 13, Color.rgb(100, 107, 117));
+        heading.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView valueText = text(formatSlider(label, initial), 13, Color.rgb(41, 108, 209));
+        heading.addView(valueText);
         SeekBar bar = new SeekBar(this); bar.setMax(max - min); bar.setProgress(initial - min); parent.addView(bar);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar bar, int progress, boolean user) { action.set(progress + min); preview.invalidate(); }
+            public void onProgressChanged(SeekBar bar, int progress, boolean user) {
+                int value = progress + min; action.set(value);
+                valueText.setText(formatSlider(label, value)); preview.invalidate();
+            }
             public void onStartTrackingTouch(SeekBar bar) {}
             public void onStopTrackingTouch(SeekBar bar) {}
         });
     }
+    private String formatSlider(String label, int value) {
+        if (label.equals("时长")) return String.format(java.util.Locale.CHINA, "%.1f 秒", value / 10f);
+        if (label.equals("运镜强度")) return value + "%";
+        return String.format(java.util.Locale.CHINA, "%.2fx", value / 100f);
+    }
     private void updateMode() {
-        if (motionRow == null || shapeRow == null) return;
-        motionRow.setVisibility(settings.mode == 3 ? View.GONE : View.VISIBLE);
-        shapeRow.setVisibility(settings.mode == 2 ? View.GONE : View.VISIBLE);
+        if (motionRow == null || shapeRow == null || randomRow == null) return;
+        randomRow.setVisibility(settings.mode == 0 ? View.VISIBLE : View.GONE);
+        motionRow.setVisibility(settings.mode == 0 || settings.mode == 3 ? View.GONE : View.VISIBLE);
+        shapeRow.setVisibility(settings.mode == 0 || settings.mode == 2 ? View.GONE : View.VISIBLE);
+        updateRandomResult();
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -174,7 +227,7 @@ public final class MainActivity extends Activity {
         } else if (data.getData() != null) images.add(data.getData());
         selected = 0; resolved.clear();
         for (int i = 0; i < images.size(); i++) resolved.add(settings.resolved(random));
-        next.setVisibility(images.size() > 1 ? View.VISIBLE : View.GONE);
+        populateThumbnails();
         export.setEnabled(!images.isEmpty());
         loadPreview();
     }
@@ -190,6 +243,9 @@ public final class MainActivity extends Activity {
                     });
             preview.setSource(bitmap);
             resizePreview();
+            previewStart = System.currentTimeMillis();
+            updateRandomResult();
+            updateThumbnailSelection();
             counter.setText("预览第 " + (selected + 1) + "/" + images.size() + " 张");
             status.setText("");
         } catch (Exception error) {
@@ -233,16 +289,72 @@ public final class MainActivity extends Activity {
                 return;
             }
             MotionSettings current = activeSettings();
-            float progress = (System.currentTimeMillis() % Math.max(1, (long)(current.duration * 1000))) / (current.duration * 1000f);
+            float progress = ((System.currentTimeMillis() - previewStart) % Math.max(1, (long)(current.duration * 1000))) / (current.duration * 1000f);
             MotionRenderer.draw(canvas, source, current, progress);
             postInvalidateDelayed(66);
+        }
+    }
+    private void replayPreview() {
+        previewStart = System.currentTimeMillis();
+        preview.invalidate();
+    }
+    private void randomizeCurrent() {
+        if (selected < resolved.size()) {
+            resolved.set(selected, settings.resolved(random));
+            updateRandomResult(); replayPreview();
+        }
+    }
+    private void randomizeAll() {
+        resolved.clear();
+        for (int i = 0; i < images.size(); i++) resolved.add(settings.resolved(random));
+        updateRandomResult(); replayPreview();
+    }
+    private void updateRandomResult() {
+        if (randomResult == null || selected >= resolved.size()) return;
+        MotionSettings value = resolved.get(selected);
+        String description = value.mode == 1 ? MotionSettings.MOTIONS[value.motion] + " + " + MotionSettings.SHAPES[value.shape]
+                : value.mode == 2 ? MotionSettings.MOTIONS[value.motion] : MotionSettings.SHAPES[value.shape];
+        randomResult.setText("当前第 " + (selected + 1) + " 张：" + description + " · 预览即导出效果");
+    }
+    private void populateThumbnails() {
+        thumbnails.removeAllViews();
+        if (images.size() < 2) return;
+        for (int i = 0; i < images.size(); i++) {
+            final int index = i;
+            ImageView image = new ImageView(this);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setBackground(round(Color.rgb(226, 231, 238), 8));
+            image.setClipToOutline(true);
+            try {
+                Bitmap thumb = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), images.get(i)),
+                        (decoder, info, source) -> {
+                            float scale = Math.min(1f, 128f / Math.max(info.getSize().getWidth(), info.getSize().getHeight()));
+                            decoder.setTargetSize(Math.max(1, Math.round(info.getSize().getWidth() * scale)),
+                                    Math.max(1, Math.round(info.getSize().getHeight() * scale)));
+                            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                        });
+                image.setImageBitmap(thumb);
+            } catch (Exception ignored) { }
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(48), dp(58));
+            params.rightMargin = dp(8);
+            thumbnails.addView(image, params);
+            image.setOnClickListener(v -> { selected = index; loadPreview(); });
+        }
+        updateThumbnailSelection();
+    }
+    private void updateThumbnailSelection() {
+        for (int i = 0; i < thumbnails.getChildCount(); i++) {
+            View child = thumbnails.getChildAt(i);
+            GradientDrawable border = round(Color.rgb(232, 236, 240), 8);
+            if (i == selected) border.setStroke(dp(3), Color.rgb(41, 108, 209));
+            child.setBackground(border);
         }
     }
     private void exportAll() {
         if (busy || images.isEmpty()) return;
         busy = true; export.setEnabled(false);
         MotionSettings snapshot = new MotionSettings();
-        snapshot.ratio = settings.ratio; snapshot.mode = settings.mode; snapshot.motion = settings.motion;
+        snapshot.ratio = settings.ratio; snapshot.mode = settings.mode; snapshot.randomScope = settings.randomScope; snapshot.motion = settings.motion;
         snapshot.shape = settings.shape; snapshot.duration = settings.duration;
         snapshot.motionStrength = settings.motionStrength; snapshot.shapeStrength = settings.shapeStrength;
         ArrayList<MotionSettings> exportChoices = new ArrayList<>();
@@ -258,12 +370,12 @@ public final class MainActivity extends Activity {
                 int index = i; handler.post(() -> status.setText("正在生成 " + (index + 1) + "/" + images.size()));
                 try {
                     MotionPhotoExporter.export(this, images.get(i), snapshot.mode == 0 ? exportChoices.get(i) : snapshot,
-                            "motion_" + System.currentTimeMillis() + "_" + i + ".jpg"); success++;
+                            "IMG_LP_" + System.currentTimeMillis() + "_" + i); success++;
                 } catch (Exception error) { failure = error.getMessage(); }
             }
             int saved = success; String error = failure;
             handler.post(() -> { busy = false; export.setEnabled(true);
-                status.setText("已保存 " + saved + "/" + images.size() + " 张动态照片，请在 vivo 相册确认播放" + (error.isEmpty() ? "" : "；错误：" + error)); });
+                status.setText("已写入 " + saved + "/" + images.size() + " 组 vivo 动态照片，请检查相册能否播放" + (error.isEmpty() ? "" : "；错误：" + error)); });
         }).start();
     }
 }
