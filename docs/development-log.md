@@ -172,3 +172,13 @@
 - iPhone 17 Pro / iOS 26.5 Simulator XCTest：2 项通过。
 - 实际生成与校验集成测试：通过，约 3.0 秒。
 - 该测试不写入系统照片库，也不能替代真实 iPhone 的 LIVE 标志验收。
+
+## 2026-11-24 Android 动态照片适配
+
+- 从 `codex/ios-app` 创建 `codex/android-app`；保留原 iOS 工程，新增 `android-app/`。
+- 目的：在 vivo X100s Pro 上把静态图生成相册可识别的 Live 图。
+- 改动：移植运镜与形变参数和逐帧渲染；加入多选、预览、MediaCodec 编码及 JPEG+MP4+XMP 打包。输出为 JPEG Motion Photo 候选文件，不是独立视频。
+- 预期影响：一张静态图对应一张可动态播放的相册图片；批量上限 20 张。
+- 潜在风险：X100s Pro 原生格式可能是 JPG+MP4 双文件并依赖私有配对 ID；目前没有该机型样本与真机识别证据，不能判定兼容性。需要原始样本与安装验收后再修正。
+- 验证：Android Studio JBR `javac` 编译通过；Gradle `assembleDebug` 通过。未完成真机播放验证。
+- 新增用户实测线索：iOS 版 Live Photo 经微信传到 vivo X100s Pro 后，下载内容仍可动态播放。下一步优先分析微信落盘文件的结构，对照当前输出的 XMP 与附加视频，而非预设只接受 vivo 相机双文件格式。

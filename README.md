@@ -32,3 +32,7 @@
 - JPEG/MOV Live Photo 配对元数据和 PhotoKit 保存逻辑。
 
 该目录不会加入 iOS App target，也不作为 iOS 可执行代码发布。完成原生迁移与回归基准固化后，可整体删除。
+
+## Android 开发分支
+
+`codex/android-app` 下的 [Android 工程](android-app/README.md) 正在适配 vivo X100s Pro 的动态照片。当前 APK 已编译，真机相册识别仍待原生样本和设备验证。iOS 稳定实现位于 `codex/ios-app`。
