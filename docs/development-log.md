@@ -182,3 +182,4 @@
 - 潜在风险：X100s Pro 原生格式可能是 JPG+MP4 双文件并依赖私有配对 ID；目前没有该机型样本与真机识别证据，不能判定兼容性。需要原始样本与安装验收后再修正。
 - 验证：Android Studio JBR `javac` 编译通过；Gradle `assembleDebug` 通过。未完成真机播放验证。
 - 新增用户实测线索：iOS 版 Live Photo 经微信传到 vivo X100s Pro 后，下载内容仍可动态播放。下一步优先分析微信落盘文件的结构，对照当前输出的 XMP 与附加视频，而非预设只接受 vivo 相机双文件格式。
+- 对照 iOS `LivePhotoGenerator` 源码确认：原始产物为同一 UUID 配对的 JPEG 与 MOV，MOV 含 Apple content identifier 与 still-image-time 标记；由 PhotoKit 保存为一项 Live Photo。微信传送后的 Android 文件可能经过转换，不能直接把 Apple 配对元数据当作 Android 相册输入。Android 版已将封面改为与 iOS 一样取动画中点帧，保证静图和动图的主体画面一致。

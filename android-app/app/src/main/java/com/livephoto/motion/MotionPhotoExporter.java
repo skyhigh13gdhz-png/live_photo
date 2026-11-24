@@ -2,6 +2,7 @@ package com.livephoto.motion;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.ImageDecoder;
 import android.graphics.Canvas;
 import android.media.MediaCodec;
@@ -88,7 +89,11 @@ final class MotionPhotoExporter {
             muxer.release(); muxer = null;
             codec.stop(); codec.release(); codec = null;
             surface.release(); surface = null;
-            return MotionPhotoWriter.save(context, bitmap, temporary, name);
+            Bitmap cover = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            try {
+                MotionRenderer.draw(new Canvas(cover), bitmap, settings, .5f);
+                return MotionPhotoWriter.save(context, cover, temporary, name);
+            } finally { cover.recycle(); }
         } finally {
             bitmap.recycle();
             if (surface != null) surface.release();
