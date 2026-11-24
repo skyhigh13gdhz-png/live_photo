@@ -183,3 +183,11 @@
 - 验证：Android Studio JBR `javac` 编译通过；Gradle `assembleDebug` 通过。未完成真机播放验证。
 - 新增用户实测线索：iOS 版 Live Photo 经微信传到 vivo X100s Pro 后，下载内容仍可动态播放。下一步优先分析微信落盘文件的结构，对照当前输出的 XMP 与附加视频，而非预设只接受 vivo 相机双文件格式。
 - 对照 iOS `LivePhotoGenerator` 源码确认：原始产物为同一 UUID 配对的 JPEG 与 MOV，MOV 含 Apple content identifier 与 still-image-time 标记；由 PhotoKit 保存为一项 Live Photo。微信传送后的 Android 文件可能经过转换，不能直接把 Apple 配对元数据当作 Android 相册输入。Android 版已将封面改为与 iOS 一样取动画中点帧，保证静图和动图的主体画面一致。
+
+## 2026-11-24 Android 预览与布局修复
+
+- 目的：修复 vivo 实测截图中照片已选择但预览空白，以及标题压住状态栏、页面控件过大的问题。
+- 改动：预览改为自绘 View，ImageDecoder 强制软件位图；读取失败展示具体错误。按所选照片/目标比例调整预览宽度；为状态栏与导航栏加入安全区；改成预览、选择按钮、效果卡片、底部生成按钮的层次；高级参数默认收起。随机预览与导出复用同一组随机效果，同时继承当前比例和强度。
+- 预期影响：选择照片后直接显示动画预览；界面不再遮挡状态栏，比例与设置同步。
+- 潜在风险：vivo 真机的图片提供器与系统相册仍需复测；本次仅覆盖预览与布局，未验证 vivo Live 图播放。
+- 验证：Gradle `assembleDebug` 成功；Android 36.1 模拟器安装后，选择一张本地 JPG，预览显示所选图像并无崩溃。
