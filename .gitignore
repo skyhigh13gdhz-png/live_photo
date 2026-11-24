@@ -10,3 +10,8 @@ build/
 
 # Local system files
 .DS_Store
+
+# Android local state
+.gradle/
+local.properties
+*.apk
