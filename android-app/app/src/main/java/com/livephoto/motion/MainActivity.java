@@ -52,6 +52,9 @@ public final class MainActivity extends Activity {
             view.setPadding(0, top, 0, bottom);
             return insets;
         });
+        LinearLayout header = column();
+        header.setPadding(dp(16), dp(8), dp(16), dp(4));
+        root.addView(header);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout content = column();
@@ -61,23 +64,23 @@ public final class MainActivity extends Activity {
 
         TextView title = text("照片动起来", 20, Color.rgb(27, 31, 38));
         title.setGravity(android.view.Gravity.CENTER);
-        content.addView(title, new LinearLayout.LayoutParams(-1, dp(42)));
+        header.addView(title, new LinearLayout.LayoutParams(-1, dp(42)));
 
         preview = new PreviewView();
         preview.setBackground(round(Color.rgb(232, 236, 240), 20));
         preview.setClipToOutline(true);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, dp(240));
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, previewHeight());
         previewParams.topMargin = dp(10);
-        content.addView(preview, previewParams);
+        header.addView(preview, previewParams);
         counter = text("选择静态照片后预览效果", 13, Color.rgb(104, 111, 121));
         counter.setGravity(android.view.Gravity.CENTER);
-        content.addView(counter, spaced(-1, dp(36), 4));
+        header.addView(counter, spaced(-1, dp(28), 4));
 
         HorizontalScrollView strip = new HorizontalScrollView(this);
         strip.setHorizontalScrollBarEnabled(false);
         thumbnails = new LinearLayout(this); thumbnails.setOrientation(LinearLayout.HORIZONTAL);
         strip.addView(thumbnails);
-        content.addView(strip, spaced(-1, -2, 4));
+        header.addView(strip, spaced(-1, -2, 4));
         Button pick = primaryButton("选择 / 更换照片");
         content.addView(pick, spaced(-1, dp(48), 4));
         pick.setOnClickListener(v -> {
@@ -137,6 +140,10 @@ public final class MainActivity extends Activity {
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private int previewHeight() {
+        int screen = getResources().getDisplayMetrics().heightPixels;
+        return Math.min(dp(220), Math.max(dp(150), Math.round(screen * .27f)));
+    }
     private LinearLayout column() { LinearLayout view = new LinearLayout(this); view.setOrientation(LinearLayout.VERTICAL); return view; }
     private LinearLayout.LayoutParams spaced(int width, int height, int top) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
@@ -267,7 +274,7 @@ public final class MainActivity extends Activity {
     private void resizePreview() {
         if (preview == null || preview.source == null) return;
         int[] size = settings.size(preview.source.getWidth(), preview.source.getHeight());
-        int height = dp(240);
+        int height = previewHeight();
         int maxWidth = getResources().getDisplayMetrics().widthPixels - dp(32);
         int width = Math.min(maxWidth, Math.max(dp(80), Math.round(height * size[0] / (float) size[1])));
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) preview.getLayoutParams();
