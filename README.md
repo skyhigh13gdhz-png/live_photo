@@ -10,6 +10,7 @@
 - 已创建 SwiftUI iOS 工程并通过真机 Live Photo 保存验收。
 - 支持最多 20 张有序多选与批量生成。
 - 支持推近、拉远、上下左右平移和斜向 7 种运镜。
+- 新增“静物拍摄”合集：含快推微晃、轻推漂移及 8 段 iPhone 手持静物样本的轨迹；可单选或多选，对多张照片逐张随机分配，并可重抽本张或全部。预览与导出使用同一已抽取效果。
 - 支持纵向伸缩、横向伸缩、仿射倾斜、轻微侧倾和镜头呼吸 5 种形变。
 - 可选运镜、形变、组合或每张随机；高级参数默认收起。
 - 默认跟随原图比例导出，也可手动选择 9:16、4:5 或 1:1。
@@ -22,6 +23,7 @@
 
 - [iOS App 技术调研与实施设计](docs/ios-app-technical-design.md)
 - [开发验证记录](docs/development-log.md)
+- [静物拍摄合集迁移记录](docs/still-capture-collection.md)
 - [macOS 原型参考说明](references/macos-prototype/README.md)
 
 ## 原型参考边界

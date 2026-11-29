@@ -17,6 +17,7 @@
 		A10000000000000000000008 /* MotionCurveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* MotionCurveTests.swift */; };
 		A10000000000000000000009 /* LivePhotoValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* LivePhotoValidator.swift */; };
 		A1000000000000000000000A /* MotionConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* MotionConfiguration.swift */; };
+		A1000000000000000000000D /* StillCaptureTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* StillCaptureTimeline.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,6 +43,7 @@
 		B1000000000000000000000A /* LivePhotoAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LivePhotoAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000000000000000000000B /* LivePhotoValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePhotoValidator.swift; sourceTree = "<group>"; };
 		B1000000000000000000000C /* MotionConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionConfiguration.swift; sourceTree = "<group>"; };
+		B1000000000000000000000D /* StillCaptureTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StillCaptureTimeline.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,6 +106,7 @@
 			children = (
 				B1000000000000000000000C /* MotionConfiguration.swift */,
 				B10000000000000000000004 /* StablePushRenderer.swift */,
+				B1000000000000000000000D /* StillCaptureTimeline.swift */,
 			);
 			path = Rendering;
 			sourceTree = "<group>";
@@ -244,6 +247,7 @@
 				A10000000000000000000007 /* PhotoLibrarySaver.swift in Sources */,
 				A10000000000000000000009 /* LivePhotoValidator.swift in Sources */,
 				A1000000000000000000000A /* MotionConfiguration.swift in Sources */,
+				A1000000000000000000000D /* StillCaptureTimeline.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

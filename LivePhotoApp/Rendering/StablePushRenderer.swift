@@ -28,18 +28,31 @@ struct StablePushRenderer {
         let smooth = Self.smooth(progress)
         let amount = configuration.appliesMotion ? configuration.motionIntensity : 0
         let fillScale = max(outputSize.width / sourceSize.width, outputSize.height / sourceSize.height)
-        let (zoom, travel) = motion(progress: smooth, amount: amount)
+        let stillPose = configuration.appliesMotion && configuration.motionEffect.isStill
+            ? StillCaptureTimeline.pose(for: configuration.motionEffect, progress: progress, strength: amount)
+            : nil
+        let ordinary = motion(progress: smooth, amount: amount)
+        let zoom = stillPose?.zoom ?? ordinary.0
+        let travel = stillPose == nil ? ordinary.1 : CGPoint.zero
         let totalScale = fillScale * zoom * shapeSafetyScale()
         let scaledSize = CGSize(width: sourceSize.width * totalScale, height: sourceSize.height * totalScale)
         let translation = CGAffineTransform(
             translationX: (outputSize.width - scaledSize.width) / 2
-                + travel.x * max(0, scaledSize.width - outputSize.width) / 2,
+                + travel.x * max(0, scaledSize.width - outputSize.width) / 2
+                + (stillPose?.x ?? 0) * outputSize.width,
             y: (outputSize.height - scaledSize.height) / 2
                 + travel.y * max(0, scaledSize.height - outputSize.height) / 2
+                - (stillPose?.y ?? 0) * outputSize.height
         )
-        let positioned = source
+        var positioned = source
             .transformed(by: CGAffineTransform(scaleX: totalScale, y: totalScale))
             .transformed(by: translation)
+        if let stillPose, stillPose.degrees != 0 {
+            positioned = positioned.transformed(by: centered(
+                CGAffineTransform(rotationAngle: -stillPose.degrees * .pi / 180),
+                at: CGPoint(x: bounds.midX, y: bounds.midY)
+            ))
+        }
         return applyShape(to: positioned, progress: progress, bounds: bounds).cropped(to: bounds)
     }
 
@@ -53,6 +66,7 @@ struct StablePushRenderer {
         case .panUp: return (1 + amount, CGPoint(x: 0, y: -1 + 2 * progress))
         case .panDown: return (1 + amount, CGPoint(x: 0, y: 1 - 2 * progress))
         case .diagonal: return (1 + amount, CGPoint(x: -1 + 2 * progress, y: -1 + 2 * progress))
+        default: return (1, .zero) // Still presets use their measured poses above.
         }
     }
 

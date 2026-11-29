@@ -60,6 +60,7 @@ struct ComposerView: View {
 
             if let image = model.image {
                 RenderedEffectPreview(image: image, configuration: model.previewConfiguration)
+                    .id("\(model.selectedIndex)-\(model.previewReplayID)-\(model.previewConfiguration.motionEffect.rawValue)")
             } else {
                 ContentUnavailableView(
                     "选择静态照片",
@@ -141,7 +142,8 @@ struct ComposerView: View {
                     Text(mode.title).tag(mode)
                 }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
+            .onChange(of: model.configuration.mode) { _, _ in model.randomizeAll() }
 
             if model.configuration.mode == .random {
                 effectTitle("随机内容")
@@ -172,10 +174,46 @@ struct ComposerView: View {
                 Text(randomResultText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } else if model.configuration.mode == .stillCollection {
+                effectTitle("静物拍摄效果合集 · 可多选")
+                Text("点击多选，长按可仅选一种；每张照片从已选效果中独立抽取。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                    ForEach(MotionEffect.stillCases) { effect in
+                        let selected = model.configuration.selectedStillEffects.contains(effect)
+                        Button { model.toggleStillEffect(effect) } label: {
+                            Text(effect.title)
+                                .font(.subheadline.weight(.medium))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 9)
+                                .foregroundStyle(selected ? Color.white : Color.primary)
+                                .background(selected ? Color.accentColor : Color.secondary.opacity(0.10),
+                                            in: RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("仅选此效果") { model.selectOnlyStillEffect(effect) }
+                        }
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+                HStack(spacing: 8) {
+                    Button("全选 10 种") { model.selectAllStillEffects() }
+                    Button("重抽本张") { model.randomizeCurrent() }
+                    Button("重抽全部") { model.randomizeAll() }
+                }
+                .buttonStyle(.bordered)
+                .font(.caption)
+                Text("当前第 \(model.selectedIndex + 1) 张：\(model.previewConfiguration.motionEffect.title) · 预览即导出效果")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button("重新预览", systemImage: "arrow.counterclockwise") { model.replayPreview() }
+                    .buttonStyle(.bordered)
             } else {
                 if model.configuration.appliesMotion {
                     effectTitle("选择运镜")
-                    optionGrid(MotionEffect.allCases, selection: $model.configuration.motionEffect)
+                    optionGrid(MotionEffect.basicCases, selection: $model.configuration.motionEffect)
                 }
                 if model.configuration.appliesShape {
                     effectTitle("选择形变")
@@ -215,7 +253,9 @@ struct ComposerView: View {
                         maximumText: "明显"
                     )
                 }
-                Text("形变 1.00x 对应 Mac 脚本的默认强度；运镜强度为 iOS 统一幅度控制。")
+                Text(model.configuration.mode == .stillCollection
+                     ? "合集强度以 7.5% 为基准；每个效果保留各自的测量幅度。"
+                     : "形变 1.00x 对应 Mac 脚本的默认强度；运镜强度为 iOS 统一幅度控制。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -272,6 +312,7 @@ struct ComposerView: View {
         case .motion: return "当前第 \(model.selectedIndex + 1) 张：\(config.motionEffect.title)"
         case .shape: return "当前第 \(model.selectedIndex + 1) 张：\(config.shapeEffect.title)"
         case .random: return "选择照片后生成随机结果"
+        case .stillCollection: return "选择照片后生成静物拍摄效果"
         }
     }
 
@@ -332,6 +373,7 @@ struct ComposerView: View {
 private struct RenderedEffectPreview: View {
     let image: UIImage
     let configuration: MotionConfiguration
+    @State private var startDate = Date()
     private let context = CIContext(options: [.cacheIntermediates: false])
 
     var body: some View {
@@ -348,8 +390,7 @@ private struct RenderedEffectPreview: View {
 
     private func renderedFrame(at date: Date) -> CGImage? {
         let previewSize = configuration.canvasRatio.previewSize(for: image.size)
-        let progress = date.timeIntervalSinceReferenceDate
-            .truncatingRemainder(dividingBy: configuration.duration) / configuration.duration
+        let progress = min(1, max(0, date.timeIntervalSince(startDate) / configuration.duration))
         guard let renderer = try? StablePushRenderer(
             image: image,
             configuration: configuration,

@@ -45,7 +45,7 @@ enum CanvasRatio: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum EffectMode: String, CaseIterable, Identifiable, Sendable {
-    case random, combined, motion, shape
+    case random, combined, motion, shape, stillCollection
     var id: Self { self }
     var title: String {
         switch self {
@@ -53,6 +53,7 @@ enum EffectMode: String, CaseIterable, Identifiable, Sendable {
         case .shape: "形变"
         case .combined: "组合"
         case .random: "随机"
+        case .stillCollection: "静物拍摄"
         }
     }
 }
@@ -71,7 +72,14 @@ enum RandomScope: String, CaseIterable, Identifiable, Sendable {
 
 enum MotionEffect: String, CaseIterable, Identifiable, Hashable, Sendable {
     case zoomIn, zoomOut, panLeft, panRight, panUp, panDown, diagonal
+    case fastPush, gentleDrift, handheld1, handheld2, handheld3, overhead4
+    case container5, sidePan6, returnPan7, subtle8
     var id: Self { self }
+    static let basicCases: [Self] = [.zoomIn, .zoomOut, .panLeft, .panRight, .panUp, .panDown, .diagonal]
+    static let stillCases: [Self] = [.fastPush, .gentleDrift, .handheld1, .handheld2, .handheld3,
+                                    .overhead4, .container5, .sidePan6, .returnPan7, .subtle8]
+    var isStill: Bool { Self.stillCases.contains(self) }
+    var stillDefaultIntensity: Double { self == .fastPush ? 0.18 : 0.08 }
     var title: String {
         switch self {
         case .zoomIn: "推近"
@@ -81,6 +89,16 @@ enum MotionEffect: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .panUp: "上移"
         case .panDown: "下移"
         case .diagonal: "斜向"
+        case .fastPush: "快推微晃"
+        case .gentleDrift: "轻推漂移"
+        case .handheld1: "手持衣物 1"
+        case .handheld2: "手持衣物 2"
+        case .handheld3: "手持衣物 3"
+        case .overhead4: "俯拍药材 4"
+        case .container5: "手持容器 5"
+        case .sidePan6: "横移药材 6"
+        case .returnPan7: "回摆药材 7"
+        case .subtle8: "轻晃药材 8"
         }
     }
 }
@@ -104,6 +122,7 @@ struct MotionConfiguration: Sendable {
     var mode: EffectMode = .random
     var randomScope: RandomScope = .combined
     var motionEffect: MotionEffect = .zoomIn
+    var selectedStillEffects: Set<MotionEffect> = [.fastPush]
     var shapeEffect: ShapeEffect = .verticalStretch
     var advancedEnabled = false
     var duration: Double = 3
@@ -114,20 +133,28 @@ struct MotionConfiguration: Sendable {
     static let motionIntensityRange = 0.02...0.20
     static let shapeIntensityRange = 0.25...2.0
 
-    var appliesMotion: Bool { mode == .motion || mode == .combined || mode == .random }
+    var appliesMotion: Bool { mode == .motion || mode == .combined || mode == .random || mode == .stillCollection }
     var appliesShape: Bool { mode == .shape || mode == .combined || mode == .random }
 
     func resolvedForExport() -> Self {
+        if mode == .stillCollection {
+            var result = self
+            result.mode = .motion
+            result.motionEffect = MotionEffect.stillCases.filter { selectedStillEffects.contains($0) }
+                .randomElement() ?? .fastPush
+            result.motionIntensity = result.motionEffect.stillDefaultIntensity * motionIntensity / 0.075
+            return result
+        }
         guard mode == .random else { return self }
         var result = self
         switch randomScope {
         case .combined:
             result.mode = .combined
-            result.motionEffect = MotionEffect.allCases.randomElement() ?? .zoomIn
+            result.motionEffect = MotionEffect.basicCases.randomElement() ?? .zoomIn
             result.shapeEffect = ShapeEffect.allCases.randomElement() ?? .verticalStretch
         case .motion:
             result.mode = .motion
-            result.motionEffect = MotionEffect.allCases.randomElement() ?? .zoomIn
+            result.motionEffect = MotionEffect.basicCases.randomElement() ?? .zoomIn
         case .shape:
             result.mode = .shape
             result.shapeEffect = ShapeEffect.allCases.randomElement() ?? .verticalStretch

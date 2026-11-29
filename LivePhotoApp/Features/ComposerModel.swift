@@ -10,13 +10,14 @@ final class ComposerModel: ObservableObject {
     @Published var status = ""
     @Published var isWorking = false
     @Published var didSucceed = false
+    @Published var previewReplayID = 0
 
     var image: UIImage? {
         images.indices.contains(selectedIndex) ? images[selectedIndex] : images.first
     }
 
     var previewConfiguration: MotionConfiguration {
-        guard configuration.mode == .random,
+        guard configuration.mode == .random || configuration.mode == .stillCollection,
               randomizedConfigurations.indices.contains(selectedIndex) else {
             return configuration
         }
@@ -64,9 +65,7 @@ final class ComposerModel: ObservableObject {
         for (index, image) in images.enumerated() {
             do {
                 let generator = LivePhotoGenerator()
-                let exportConfiguration = configuration.mode == .random
-                    ? configurationForRandomImage(at: index)
-                    : configuration
+                let exportConfiguration = configurationForExport(at: index)
                 let resources = try await generator.generate(
                     from: image,
                     configuration: exportConfiguration
@@ -95,18 +94,47 @@ final class ComposerModel: ObservableObject {
         guard images.indices.contains(selectedIndex) else { return }
         ensureRandomSlots()
         randomizedConfigurations[selectedIndex] = configuration.resolvedForExport()
+        previewReplayID += 1
     }
 
     func randomizeAll() {
         randomizedConfigurations = images.map { _ in configuration.resolvedForExport() }
+        previewReplayID += 1
     }
+
+    func toggleStillEffect(_ effect: MotionEffect) {
+        guard effect.isStill else { return }
+        if configuration.selectedStillEffects.contains(effect) {
+            guard configuration.selectedStillEffects.count > 1 else { return }
+            configuration.selectedStillEffects.remove(effect)
+        } else {
+            configuration.selectedStillEffects.insert(effect)
+        }
+        randomizeAll()
+    }
+
+    func selectOnlyStillEffect(_ effect: MotionEffect) {
+        guard effect.isStill else { return }
+        configuration.selectedStillEffects = [effect]
+        randomizeAll()
+    }
+
+    func selectAllStillEffects() {
+        configuration.selectedStillEffects = Set(MotionEffect.stillCases)
+        randomizeAll()
+    }
+
+    func replayPreview() { previewReplayID += 1 }
 
     private func ensureRandomSlots() {
         guard randomizedConfigurations.count != images.count else { return }
         randomizeAll()
     }
 
-    private func configurationForRandomImage(at index: Int) -> MotionConfiguration {
+    func configurationForExport(at index: Int) -> MotionConfiguration {
+        guard configuration.mode == .random || configuration.mode == .stillCollection else {
+            return configuration
+        }
         guard randomizedConfigurations.indices.contains(index) else {
             return configuration.resolvedForExport()
         }
@@ -117,7 +145,9 @@ final class ComposerModel: ObservableObject {
         var result = resolved
         result.canvasRatio = configuration.canvasRatio
         result.duration = configuration.duration
-        result.motionIntensity = configuration.motionIntensity
+        result.motionIntensity = configuration.mode == .stillCollection
+            ? resolved.motionEffect.stillDefaultIntensity * configuration.motionIntensity / 0.075
+            : configuration.motionIntensity
         result.shapeIntensity = configuration.shapeIntensity
         result.advancedEnabled = configuration.advancedEnabled
         return result

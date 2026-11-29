@@ -61,7 +61,7 @@ final class MotionCurveTests: XCTestCase {
 
         let outputSize = CGSize(width: 108, height: 192)
         let context = CIContext(options: [.cacheIntermediates: false])
-        for motion in MotionEffect.allCases {
+        for motion in MotionEffect.basicCases {
             for shape in ShapeEffect.allCases {
                 var configuration = MotionConfiguration()
                 configuration.mode = .combined
@@ -98,6 +98,80 @@ final class MotionCurveTests: XCTestCase {
                         },
                         "\(motion.title) + \(shape.title) 在 \(progress) 时露出非素材背景"
                     )
+                }
+            }
+        }
+    }
+
+    func testStillCollectionResolvesOnlySelectedEffects() {
+        var configuration = MotionConfiguration()
+        configuration.mode = .stillCollection
+        configuration.selectedStillEffects = [.fastPush]
+        for _ in 0..<30 {
+            let resolved = configuration.resolvedForExport()
+            XCTAssertEqual(resolved.mode, .motion)
+            XCTAssertEqual(resolved.motionEffect, .fastPush)
+            XCTAssertEqual(resolved.motionIntensity, 0.18, accuracy: 0.000_001)
+        }
+        configuration.selectedStillEffects = [.handheld1, .returnPan7]
+        let selected = Set((0..<100).map { _ in configuration.resolvedForExport().motionEffect })
+        XCTAssertEqual(selected, [.handheld1, .returnPan7])
+    }
+
+    func testStillPathsFollowMeasuredDirections() {
+        let pullOut4 = StillCaptureTimeline.pose(for: .overhead4, progress: 0, strength: 0.08).zoom
+        let pullOut4End = StillCaptureTimeline.pose(for: .overhead4, progress: 1, strength: 0.08).zoom
+        XCTAssertGreaterThan(pullOut4, pullOut4End)
+        let pullOut8 = StillCaptureTimeline.pose(for: .subtle8, progress: 0, strength: 0.08).zoom
+        let pullOut8End = StillCaptureTimeline.pose(for: .subtle8, progress: 1, strength: 0.08).zoom
+        XCTAssertGreaterThan(pullOut8, pullOut8End)
+        let return7 = StillCaptureTimeline.pose(for: .returnPan7, progress: 0.45, strength: 0.08).x
+        let return7End = StillCaptureTimeline.pose(for: .returnPan7, progress: 1, strength: 0.08).x
+        XCTAssertNotEqual(return7, return7End)
+        let gentleAtTwoSeconds = StillCaptureTimeline.pose(for: .gentleDrift, progress: 2.0 / 3.0, strength: 0.08)
+        let gentleAtLater = StillCaptureTimeline.pose(for: .gentleDrift, progress: 2.3 / 3.0, strength: 0.08)
+        XCTAssertNotEqual(gentleAtTwoSeconds.zoom, gentleAtLater.zoom, accuracy: 0.001)
+    }
+
+    @MainActor
+    func testStillPreviewUsesSameResolvedEffectAsExport() {
+        let model = ComposerModel()
+        model.images = [UIImage(), UIImage(), UIImage()]
+        model.configuration.mode = .stillCollection
+        model.configuration.selectedStillEffects = [.fastPush, .gentleDrift, .overhead4]
+        model.randomizeAll()
+        for index in model.images.indices {
+            model.selectedIndex = index
+            XCTAssertEqual(model.previewConfiguration.motionEffect,
+                           model.configurationForExport(at: index).motionEffect)
+            XCTAssertEqual(model.previewConfiguration.motionIntensity,
+                           model.configurationForExport(at: index).motionIntensity,
+                           accuracy: 0.000_001)
+        }
+    }
+
+    func testStillPresetsKeepImageAtCorners() throws {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300))
+            .image { context in
+                UIColor.systemOrange.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
+            }
+        let outputSize = CGSize(width: 160, height: 120)
+        let context = CIContext(options: [.cacheIntermediates: false])
+        for effect in MotionEffect.stillCases {
+            var configuration = MotionConfiguration()
+            configuration.mode = .motion
+            configuration.motionEffect = effect
+            configuration.motionIntensity = effect.stillDefaultIntensity
+            let renderer = try StablePushRenderer(image: image, configuration: configuration, outputSize: outputSize)
+            for progress in [0.0, 0.25, 0.5, 0.75, 1.0] {
+                let frame = renderer.frame(progress: progress)
+                var pixels = [UInt8](repeating: 0, count: 160 * 120 * 4)
+                context.render(frame, toBitmap: &pixels, rowBytes: 160 * 4, bounds: frame.extent,
+                               format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+                for offset in [0, 159 * 4, 119 * 160 * 4, (120 * 160 - 1) * 4] {
+                    XCTAssertGreaterThanOrEqual(pixels[offset], 200, "\(effect.title) 在 \(progress) 露出背景")
+                    XCTAssertGreaterThanOrEqual(pixels[offset + 3], 250)
                 }
             }
         }
