@@ -87,17 +87,17 @@ final class HandheldStillTimeline {
         },
         { // 7.mov
             {1.0000f, 0.0f, 0.0f, 0.0f},
-            {1.0101f, -2.0f, -2.0f, -0.3f},
-            {1.0204f, -6.0f, -1.0f, -0.3f},
-            {1.0526f, -12.0f, 0.0f, -0.6f},
-            {1.0638f, -14.0f, 0.0f, -0.6f},
-            {1.0870f, -14.0f, 3.0f, -0.6f},
-            {1.0870f, -14.0f, 3.0f, -0.6f},
-            {1.0753f, -9.0f, 3.0f, -0.6f},
-            {1.0753f, -7.0f, 4.0f, -0.6f},
-            {1.0989f, -8.0f, 4.0f, -0.6f},
-            {1.1111f, -8.0f, 5.0f, -0.3f},
-            {1.1111f, -7.0f, 6.0f, 0.0f},
+            {1.0101f, -2.577f, -1.149f, -0.156f},
+            {1.0153f, -5.986f, -0.724f, -0.469f},
+            {1.0388f, -10.838f, -0.109f, -0.500f},
+            {1.0608f, -14.157f, 0.231f, -0.656f},
+            {1.0822f, -14.366f, 1.912f, -0.969f},
+            {1.0881f, -13.891f, 2.891f, -1.000f},
+            {1.0862f, -11.165f, 2.978f, -1.000f},
+            {1.0866f, -7.741f, 3.120f, -0.969f},
+            {1.0934f, -7.736f, 3.730f, -0.656f},
+            {1.1108f, -8.039f, 4.443f, -0.469f},
+            {1.1173f, -7.489f, 5.269f, 0.000f},
         },
         { // 8.mov
             {1.0000f, 0.0f, 0.0f, 0.0f},
@@ -130,10 +130,11 @@ final class HandheldStillTimeline {
         float position = clamp(progress) * (keys.length - 1);
         int left = Math.min(keys.length - 2, (int) position);
         float fraction = position - left;
-        float relativeScale = channel(keys, left, fraction, 0);
-        float dx = channel(keys, left, fraction, 1);
-        float dy = channel(keys, left, fraction, 2);
-        float rotation = channel(keys, left, fraction, 3);
+        boolean smoothReturn = index == 6;
+        float relativeScale = channel(keys, left, fraction, 0, smoothReturn);
+        float dx = channel(keys, left, fraction, 1, smoothReturn);
+        float dy = channel(keys, left, fraction, 2, smoothReturn);
+        float rotation = channel(keys, left, fraction, 3, smoothReturn);
         float minScale = Float.MAX_VALUE, minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
         float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         for (float[] key : keys) {
@@ -148,7 +149,7 @@ final class HandheldStillTimeline {
         return new Pose(zoom, x, y, rotation * intensity);
     }
 
-    private static float channel(float[][] keys, int left, float t, int channel) {
+    private static float channel(float[][] keys, int left, float t, int channel, boolean allowOvershoot) {
         // Cubic Hermite interpolation follows measured keyframes without periodic fake shake.
         float a = keys[left][channel], b = keys[left + 1][channel];
         float before = keys[Math.max(0, left - 1)][channel];
@@ -158,7 +159,7 @@ final class HandheldStillTimeline {
         float t2 = t * t, t3 = t2 * t;
         float value = (2*t3 - 3*t2 + 1)*a + (t3 - 2*t2 + t)*tangentA
                 + (-2*t3 + 3*t2)*b + (t3 - t2)*tangentB;
-        return Math.max(Math.min(a,b), Math.min(Math.max(a,b), value));
+        return allowOvershoot ? value : Math.max(Math.min(a,b), Math.min(Math.max(a,b), value));
     }
 
     private static float clamp(float value) { return Math.max(0f, Math.min(1f, value)); }
