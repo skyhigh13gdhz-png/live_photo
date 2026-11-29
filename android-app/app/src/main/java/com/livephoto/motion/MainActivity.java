@@ -36,7 +36,7 @@ public final class MainActivity extends Activity {
     private Button export;
     private LinearLayout motionRow, shapeRow, randomRow, advancedRows, thumbnails;
     private TextView randomResult, presetHint;
-    private SeekBar motionStrengthBar;
+    private SeekBar durationBar, motionStrengthBar;
     private long previewStart = System.currentTimeMillis();
     private int selected;
     private boolean busy;
@@ -119,8 +119,19 @@ public final class MainActivity extends Activity {
         motionRow = column(); card.addView(motionRow);
         choiceGrid(motionRow, "选择运镜", MotionSettings.MOTIONS, value -> {
             settings.motion = value;
-            if (presetHint != null) presetHint.setVisibility(value == 7 ? View.VISIBLE : View.GONE);
-            if (value == 7 && motionStrengthBar != null) motionStrengthBar.setProgress(18 - 2);
+            if (presetHint != null) {
+                presetHint.setVisibility(value >= 7 ? View.VISIBLE : View.GONE);
+                presetHint.setText(value == 7
+                        ? "快推微晃：0.4 秒推近约 18%，近景微晃，2.1–2.4 秒拉回"
+                        : "轻推漂移：0.8 秒推近约 6%，近景缓慢漂移，1.8–2.1 秒拉回");
+            }
+            if (value == 7) {
+                if (durationBar != null) durationBar.setProgress(30 - 15);
+                if (motionStrengthBar != null) motionStrengthBar.setProgress(18 - 2);
+            } else if (value == 8) {
+                if (durationBar != null) durationBar.setProgress(24 - 15);
+                if (motionStrengthBar != null) motionStrengthBar.setProgress(6 - 2);
+            }
             replayPreview();
         });
         presetHint = text("快推微晃：约 0.4 秒推近，停留后于 2.1–2.4 秒拉回；建议时长 3 秒、强度 18%", 12, Color.rgb(100, 107, 117));
@@ -132,7 +143,7 @@ public final class MainActivity extends Activity {
         card.addView(advanced, spaced(-1, dp(48), 6));
         advancedRows = column(); advancedRows.setVisibility(View.GONE); card.addView(advancedRows);
         advanced.setOnCheckedChangeListener((button, checked) -> advancedRows.setVisibility(checked ? View.VISIBLE : View.GONE));
-        slider(advancedRows, "时长", 15, 50, 30, value -> settings.duration = value / 10f);
+        durationBar = slider(advancedRows, "时长", 15, 50, 30, value -> settings.duration = value / 10f);
         motionStrengthBar = slider(advancedRows, "运镜强度", 2, 20, 8, value -> settings.motionStrength = value / 100f);
         slider(advancedRows, "形变强度", 25, 200, 100, value -> settings.shapeStrength = value / 100f);
         status = text("", 13, Color.rgb(95, 102, 112));
@@ -197,6 +208,16 @@ public final class MainActivity extends Activity {
                 for (int j = 0; j < buttons.size(); j++) styleChoice(buttons.get(j), j == index);
                 action.set(index);
             });
+        }
+        int missing = (4 - choices.length % 4) % 4;
+        if (missing > 0) {
+            LinearLayout row = (LinearLayout) list.getChildAt(list.getChildCount() - 1);
+            for (int i = 0; i < missing; i++) {
+                View spacer = new View(this);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+                params.leftMargin = dp(6);
+                row.addView(spacer, params);
+            }
         }
         for (int i = 0; i < buttons.size(); i++) styleChoice(buttons.get(i), i == 0);
     }

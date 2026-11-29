@@ -5,7 +5,7 @@ import java.util.Random;
 final class MotionSettings {
     static final String[] RATIOS = {"原图", "9:16", "4:5", "1:1"};
     static final String[] MODES = {"随机", "组合", "运镜", "形变"};
-    static final String[] MOTIONS = {"推近", "拉远", "左移", "右移", "上移", "下移", "斜向", "快推微晃"};
+    static final String[] MOTIONS = {"推近", "拉远", "左移", "右移", "上移", "下移", "斜向", "快推微晃", "轻推漂移"};
     static final String[] SHAPES = {"纵向伸缩", "横向伸缩", "仿射倾斜", "轻微侧倾", "镜头呼吸"};
     static final String[] RANDOM_SCOPES = {"组合随机", "仅运镜", "仅形变"};
     int ratio, mode, motion, shape, randomScope;

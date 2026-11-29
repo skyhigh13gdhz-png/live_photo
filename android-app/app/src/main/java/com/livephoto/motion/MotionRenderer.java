@@ -26,7 +26,7 @@ final class MotionRenderer {
             case 5: zoom += amount; ty = 1 - 2 * smooth; break;
             case 6: zoom += amount; tx = -1 + 2 * smooth; ty = -1 + 2 * smooth; break;
             default:
-                FastPushTimeline.Pose pose = FastPushTimeline.at(t, amount);
+                PushHoldReturnTimeline.Pose pose = PushHoldReturnTimeline.at(settings.motion, t, amount);
                 zoom = pose.zoom;
                 extraX = pose.x * width;
                 extraY = pose.y * height;
