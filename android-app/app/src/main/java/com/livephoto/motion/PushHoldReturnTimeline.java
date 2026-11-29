@@ -1,6 +1,6 @@
 package com.livephoto.motion;
 
-/** One keyframed camera path with two measured variants. Positions are fractions of the canvas. */
+/** One keyframed camera path with two reference variants; both default to a 3-second export. */
 final class PushHoldReturnTimeline {
     static final int FAST = 7;
     static final int GENTLE = 8;
@@ -13,9 +13,9 @@ final class PushHoldReturnTimeline {
     static Pose at(int variant, float progress, float strength) {
         float t = clamp(progress);
         boolean gentle = variant == GENTLE;
-        float pushEnd = gentle ? .8f / 2.4f : .4f / 3f;
-        float retreatStart = gentle ? 1.8f / 2.4f : 2.1f / 3f;
-        float retreatEnd = gentle ? 2.1f / 2.4f : 2.4f / 3f;
+        float pushEnd = gentle ? .8f / 3f : .4f / 3f;
+        float retreatStart = gentle ? 1.8f / 3f : 2.1f / 3f;
+        float retreatEnd = gentle ? 2.1f / 3f : 2.4f / 3f;
         float level;
         if (t < pushEnd) level = smooth(t / pushEnd);
         else if (t < retreatStart) level = 1f;

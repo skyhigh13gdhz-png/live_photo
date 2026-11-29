@@ -45,7 +45,7 @@ final class MotionPhotoExporter {
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             int track = -1;
             boolean started = false;
-            int frames = Math.max(2, Math.round(settings.duration * 30));
+            int frames = Math.max(3, Math.round(settings.duration * 30) + 2);
             long startNanos = SystemClock.elapsedRealtimeNanos();
             for (int i = 0; i < frames; i++) {
                 long dueNanos = startNanos + i * 1_000_000_000L / 30;

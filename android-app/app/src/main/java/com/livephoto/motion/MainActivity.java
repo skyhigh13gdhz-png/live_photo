@@ -123,13 +123,13 @@ public final class MainActivity extends Activity {
                 presetHint.setVisibility(value >= 7 ? View.VISIBLE : View.GONE);
                 presetHint.setText(value == 7
                         ? "快推微晃：0.4 秒推近约 18%，近景微晃，2.1–2.4 秒拉回"
-                        : "轻推漂移：0.8 秒推近约 6%，近景缓慢漂移，1.8–2.1 秒拉回");
+                        : "轻推漂移：3 秒；0.8 秒推近约 6%，近景缓慢漂移，1.8–2.1 秒拉回");
             }
             if (value == 7) {
                 if (durationBar != null) durationBar.setProgress(30 - 15);
                 if (motionStrengthBar != null) motionStrengthBar.setProgress(18 - 2);
             } else if (value == 8) {
-                if (durationBar != null) durationBar.setProgress(24 - 15);
+                if (durationBar != null) durationBar.setProgress(30 - 15);
                 if (motionStrengthBar != null) motionStrengthBar.setProgress(6 - 2);
             }
             replayPreview();
