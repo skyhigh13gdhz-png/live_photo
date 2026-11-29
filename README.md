@@ -25,6 +25,7 @@
 - [iOS App 技术调研与实施设计](docs/ios-app-technical-design.md)
 - [开发验证记录](docs/development-log.md)
 - [静物拍摄合集迁移记录](docs/still-capture-collection.md)
+- [iPhone Live Photo 时长调查](docs/iphone-live-duration-study.md)
 - [macOS 原型参考说明](references/macos-prototype/README.md)
 
 ## 原型参考边界
