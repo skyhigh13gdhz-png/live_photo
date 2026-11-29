@@ -236,14 +236,23 @@ struct ComposerView: View {
                 .font(.subheadline.weight(.semibold))
 
             if model.configuration.advancedEnabled {
-                settingSlider(
-                    title: "Live Photo 时长",
-                    value: $model.configuration.duration,
-                    range: MotionConfiguration.durationRange,
-                    valueText: String(format: "%.1f 秒", model.configuration.duration),
-                    minimumText: "1.5 秒",
-                    maximumText: "5.0 秒"
-                )
+                Toggle("时长随机（2.90～3.07 秒）", isOn: $model.configuration.randomizeDuration)
+                if model.configuration.randomizeDuration {
+                    Text(String(format: "当前预览：%.2f 秒 · 每张照片独立抽取", model.previewConfiguration.duration))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button("重新抽取时长") { model.randomizeAll() }
+                        .buttonStyle(.bordered)
+                } else {
+                    settingSlider(
+                        title: "Live Photo 时长",
+                        value: $model.configuration.duration,
+                        range: MotionConfiguration.durationRange,
+                        valueText: String(format: "%.1f 秒", model.configuration.duration),
+                        minimumText: "1.5 秒",
+                        maximumText: "5.0 秒"
+                    )
+                }
                 if model.configuration.appliesMotion {
                     settingSlider(
                         title: "运镜强度",

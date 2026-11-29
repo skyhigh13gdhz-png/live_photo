@@ -126,10 +126,12 @@ struct MotionConfiguration: Sendable {
     var shapeEffect: ShapeEffect = .verticalStretch
     var advancedEnabled = false
     var duration: Double = 3
+    var randomizeDuration = false
     var motionIntensity: Double = 0.075
     var shapeIntensity: Double = 1
 
     static let durationRange = 1.5...5.0
+    static let naturalDurationFrames = 87...92 // 2.90...3.07 seconds at 30 fps
     static let motionIntensityRange = 0.02...0.20
     static let shapeIntensityRange = 0.25...2.0
 

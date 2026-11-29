@@ -7,6 +7,7 @@ final class ComposerModel: ObservableObject {
     @Published var selectedIndex = 0
     @Published var configuration = MotionConfiguration()
     @Published private(set) var randomizedConfigurations: [MotionConfiguration] = []
+    @Published private(set) var randomizedDurations: [Double] = []
     @Published var status = ""
     @Published var isWorking = false
     @Published var didSucceed = false
@@ -17,11 +18,7 @@ final class ComposerModel: ObservableObject {
     }
 
     var previewConfiguration: MotionConfiguration {
-        guard configuration.mode == .random || configuration.mode == .stillCollection,
-              randomizedConfigurations.indices.contains(selectedIndex) else {
-            return configuration
-        }
-        return applyingAdvancedValues(to: randomizedConfigurations[selectedIndex])
+        return configurationForExport(at: selectedIndex)
     }
 
     var previewAspectRatio: CGFloat {
@@ -94,11 +91,13 @@ final class ComposerModel: ObservableObject {
         guard images.indices.contains(selectedIndex) else { return }
         ensureRandomSlots()
         randomizedConfigurations[selectedIndex] = configuration.resolvedForExport()
+        randomizedDurations[selectedIndex] = sampledDuration()
         previewReplayID += 1
     }
 
     func randomizeAll() {
         randomizedConfigurations = images.map { _ in configuration.resolvedForExport() }
+        randomizedDurations = images.map { _ in sampledDuration() }
         previewReplayID += 1
     }
 
@@ -127,29 +126,31 @@ final class ComposerModel: ObservableObject {
     func replayPreview() { previewReplayID += 1 }
 
     private func ensureRandomSlots() {
-        guard randomizedConfigurations.count != images.count else { return }
-        randomizeAll()
+        guard randomizedConfigurations.count == images.count,
+              randomizedDurations.count == images.count else { randomizeAll(); return }
     }
 
     func configurationForExport(at index: Int) -> MotionConfiguration {
-        guard configuration.mode == .random || configuration.mode == .stillCollection else {
-            return configuration
-        }
-        guard randomizedConfigurations.indices.contains(index) else {
-            return configuration.resolvedForExport()
-        }
-        return applyingAdvancedValues(to: randomizedConfigurations[index])
+        let resolved = (configuration.mode == .random || configuration.mode == .stillCollection)
+            && randomizedConfigurations.indices.contains(index)
+            ? randomizedConfigurations[index] : configuration
+        return applyingAdvancedValues(to: resolved, at: index)
     }
 
-    private func applyingAdvancedValues(to resolved: MotionConfiguration) -> MotionConfiguration {
+    private func applyingAdvancedValues(to resolved: MotionConfiguration, at index: Int) -> MotionConfiguration {
         var result = resolved
         result.canvasRatio = configuration.canvasRatio
-        result.duration = configuration.duration
+        result.duration = configuration.randomizeDuration && randomizedDurations.indices.contains(index)
+            ? randomizedDurations[index] : configuration.duration
         result.motionIntensity = configuration.mode == .stillCollection
             ? resolved.motionEffect.stillDefaultIntensity * configuration.motionIntensity / 0.075
             : configuration.motionIntensity
         result.shapeIntensity = configuration.shapeIntensity
         result.advancedEnabled = configuration.advancedEnabled
         return result
+    }
+
+    private func sampledDuration() -> Double {
+        Double(Int.random(in: MotionConfiguration.naturalDurationFrames)) / 30
     }
 }

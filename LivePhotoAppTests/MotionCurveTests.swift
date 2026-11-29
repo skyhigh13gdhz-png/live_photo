@@ -158,6 +158,22 @@ final class MotionCurveTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testRandomDurationIsPerPhotoAndMatchesExport() {
+        let model = ComposerModel()
+        model.images = [UIImage(), UIImage(), UIImage()]
+        model.configuration.randomizeDuration = true
+        model.randomizeAll()
+        for index in model.images.indices {
+            model.selectedIndex = index
+            let duration = model.previewConfiguration.duration
+            XCTAssertEqual(duration, model.configurationForExport(at: index).duration)
+            XCTAssertTrue(MotionConfiguration.naturalDurationFrames.contains(Int((duration * 30).rounded())))
+        }
+        model.configuration.randomizeDuration = false
+        XCTAssertEqual(model.configurationForExport(at: 0).duration, 3)
+    }
+
     func testStillPresetsKeepImageAtCorners() throws {
         let image = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300))
             .image { context in
