@@ -16,6 +16,7 @@ final class MotionRenderer {
         boolean shape = settings.mode == 1 || settings.mode == 3;
         float amount = motion ? settings.motionStrength : 0;
         float zoom = 1, tx = 0, ty = 0;
+        float extraX = 0, extraY = 0;
         if (motion) switch (settings.motion) {
             case 0: zoom += amount * smooth; break;
             case 1: zoom += amount * (1 - smooth); break;
@@ -23,15 +24,21 @@ final class MotionRenderer {
             case 3: zoom += amount; tx = -1 + 2 * smooth; break;
             case 4: zoom += amount; ty = -1 + 2 * smooth; break;
             case 5: zoom += amount; ty = 1 - 2 * smooth; break;
-            default: zoom += amount; tx = -1 + 2 * smooth; ty = -1 + 2 * smooth;
+            case 6: zoom += amount; tx = -1 + 2 * smooth; ty = -1 + 2 * smooth; break;
+            default:
+                FastPushTimeline.Pose pose = FastPushTimeline.at(t, amount);
+                zoom = pose.zoom;
+                extraX = pose.x * width;
+                extraY = pose.y * height;
+                break;
         }
         float safety = shape ? 1.04f : 1f;
         float scale = Math.max((float) width / image.getWidth(), (float) height / image.getHeight()) * zoom * safety;
         float sw = image.getWidth() * scale, sh = image.getHeight() * scale;
         Matrix matrix = new Matrix();
         matrix.postScale(scale, scale);
-        matrix.postTranslate((width - sw) / 2 + tx * Math.max(0, sw - width) / 2,
-                (height - sh) / 2 + ty * Math.max(0, sh - height) / 2);
+        matrix.postTranslate((width - sw) / 2 + tx * Math.max(0, sw - width) / 2 + extraX,
+                (height - sh) / 2 + ty * Math.max(0, sh - height) / 2 + extraY);
         if (shape) {
             float phase = (float) Math.sin(Math.PI * t) * settings.shapeStrength;
             Matrix effect = new Matrix();

@@ -35,7 +35,8 @@ public final class MainActivity extends Activity {
     private TextView status, counter;
     private Button export;
     private LinearLayout motionRow, shapeRow, randomRow, advancedRows, thumbnails;
-    private TextView randomResult;
+    private TextView randomResult, presetHint;
+    private SeekBar motionStrengthBar;
     private long previewStart = System.currentTimeMillis();
     private int selected;
     private boolean busy;
@@ -116,7 +117,15 @@ public final class MainActivity extends Activity {
         randomResult = text("", 13, Color.rgb(100, 107, 117));
         randomRow.addView(randomResult, spaced(-1, -2, 8));
         motionRow = column(); card.addView(motionRow);
-        choiceGrid(motionRow, "选择运镜", MotionSettings.MOTIONS, value -> { settings.motion = value; preview.invalidate(); });
+        choiceGrid(motionRow, "选择运镜", MotionSettings.MOTIONS, value -> {
+            settings.motion = value;
+            if (presetHint != null) presetHint.setVisibility(value == 7 ? View.VISIBLE : View.GONE);
+            if (value == 7 && motionStrengthBar != null) motionStrengthBar.setProgress(18 - 2);
+            replayPreview();
+        });
+        presetHint = text("快推微晃：约 0.4 秒推近，停留后于 2.1–2.4 秒拉回；建议时长 3 秒、强度 18%", 12, Color.rgb(100, 107, 117));
+        presetHint.setVisibility(View.GONE);
+        motionRow.addView(presetHint, spaced(-1, -2, 8));
         shapeRow = column(); card.addView(shapeRow);
         choiceGrid(shapeRow, "选择形变", MotionSettings.SHAPES, value -> { settings.shape = value; preview.invalidate(); });
         Switch advanced = new Switch(this); advanced.setText("高级参数"); advanced.setTextSize(14);
@@ -124,7 +133,7 @@ public final class MainActivity extends Activity {
         advancedRows = column(); advancedRows.setVisibility(View.GONE); card.addView(advancedRows);
         advanced.setOnCheckedChangeListener((button, checked) -> advancedRows.setVisibility(checked ? View.VISIBLE : View.GONE));
         slider(advancedRows, "时长", 15, 50, 30, value -> settings.duration = value / 10f);
-        slider(advancedRows, "运镜强度", 2, 20, 8, value -> settings.motionStrength = value / 100f);
+        motionStrengthBar = slider(advancedRows, "运镜强度", 2, 20, 8, value -> settings.motionStrength = value / 100f);
         slider(advancedRows, "形变强度", 25, 200, 100, value -> settings.shapeStrength = value / 100f);
         status = text("", 13, Color.rgb(95, 102, 112));
         content.addView(status, spaced(-1, -2, 14));
@@ -195,7 +204,7 @@ public final class MainActivity extends Activity {
         button.setTextColor(selected ? Color.WHITE : Color.rgb(46, 54, 65));
         button.setBackground(round(selected ? Color.rgb(41, 108, 209) : Color.rgb(239, 242, 246), 9));
     }
-    private void slider(LinearLayout parent, String label, int min, int max, int initial, OnSelection action) {
+    private SeekBar slider(LinearLayout parent, String label, int min, int max, int initial, OnSelection action) {
         LinearLayout heading = new LinearLayout(this); heading.setOrientation(LinearLayout.HORIZONTAL);
         parent.addView(heading, spaced(-1, -2, 10));
         TextView caption = text(label, 13, Color.rgb(100, 107, 117));
@@ -211,6 +220,7 @@ public final class MainActivity extends Activity {
             public void onStartTrackingTouch(SeekBar bar) {}
             public void onStopTrackingTouch(SeekBar bar) {}
         });
+        return bar;
     }
     private String formatSlider(String label, int value) {
         if (label.equals("时长")) return String.format(java.util.Locale.CHINA, "%.1f 秒", value / 10f);
