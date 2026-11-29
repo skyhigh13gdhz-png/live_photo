@@ -19,10 +19,10 @@ final class FastPushTimeline {
         else level = 0f;
 
         // Subtle hand-held drift fades with the zoom so the source edges stay covered.
-        float amplitude = Math.min(.01f, Math.max(0f, strength * .045f)) * level;
-        float x = amplitude * ((float) Math.sin(2 * Math.PI * 4.7 * t)
-                + .22f * (float) Math.sin(2 * Math.PI * 8.3 * t));
-        float y = amplitude * .72f * ((float) Math.sin(2 * Math.PI * 3.9 * t + .7)
+        float amplitude = Math.min(.0045f, Math.max(0f, strength * .02f)) * level;
+        float x = amplitude * ((float) Math.sin(2 * Math.PI * 2.7 * t)
+                + .15f * (float) Math.sin(2 * Math.PI * 4.8 * t));
+        float y = amplitude * .55f * ((float) Math.sin(2 * Math.PI * 2.3 * t + .7)
                 - (float) Math.sin(.7));
         return new Pose(1f + Math.max(0f, strength) * level, x, y);
     }
