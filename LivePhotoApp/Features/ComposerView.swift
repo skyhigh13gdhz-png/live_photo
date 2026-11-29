@@ -7,48 +7,59 @@ struct ComposerView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
+            VStack(spacing: 0) {
+                VStack(spacing: 8) {
                     preview
-
                     if model.images.count > 1 {
                         imageStrip
                     }
-
-                    PhotosPicker(
-                    selection: $selectedItems,
-                    maxSelectionCount: 20,
-                        selectionBehavior: .ordered,
-                        matching: .images
-                    ) {
-                        Label("选择 / 更换照片", systemImage: "photo.on.rectangle.angled")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .onChange(of: selectedItems) { _, items in
-                        Task { await model.load(items) }
-                    }
-
-                    if !model.images.isEmpty {
-                        controls
-                    }
-
-                    if !model.status.isEmpty && !model.isWorking {
-                        Text(model.status)
-                            .font(.footnote)
-                            .foregroundStyle(model.didSucceed ? .green : .secondary)
-                            .multilineTextAlignment(.center)
-                    }
                 }
-                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16)
-                .padding(.bottom, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
+                Divider()
+                ScrollView {
+                    VStack(spacing: 16) {
+                        photoPicker
+
+                        if !model.images.isEmpty {
+                            controls
+                        }
+
+                        if !model.status.isEmpty && !model.isWorking {
+                            Text(model.status)
+                                .font(.footnote)
+                                .foregroundStyle(model.didSucceed ? .green : .secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 12)
+                }
             }
             .navigationTitle("Live Photo")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
                 generateBar
             }
+        }
+    }
+
+    private var photoPicker: some View {
+        PhotosPicker(
+            selection: $selectedItems,
+            maxSelectionCount: 20,
+            selectionBehavior: .ordered,
+            matching: .images
+        ) {
+            Label("选择 / 更换照片", systemImage: "photo.on.rectangle.angled")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .onChange(of: selectedItems) { _, items in
+            Task { await model.load(items) }
         }
     }
 
