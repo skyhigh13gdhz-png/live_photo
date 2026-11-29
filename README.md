@@ -23,6 +23,7 @@
 - [iOS App 技术调研与实施设计](docs/ios-app-technical-design.md)
 - [开发验证记录](docs/development-log.md)
 - [实拍动态效果拆解](docs/reference-motion-analysis.md)
+- [8 段 iPhone 手持静物实况拆解](docs/iphone-live-still-samples.md)
 - [macOS 原型参考说明](references/macos-prototype/README.md)
 
 ## 原型参考边界

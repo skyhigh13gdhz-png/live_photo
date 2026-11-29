@@ -16,7 +16,7 @@ final class MotionRenderer {
         boolean shape = settings.mode == 1 || settings.mode == 3;
         float amount = motion ? settings.motionStrength : 0;
         float zoom = 1, tx = 0, ty = 0;
-        float extraX = 0, extraY = 0;
+        float extraX = 0, extraY = 0, rotation = 0;
         if (motion) switch (settings.motion) {
             case 0: zoom += amount * smooth; break;
             case 1: zoom += amount * (1 - smooth); break;
@@ -25,20 +25,28 @@ final class MotionRenderer {
             case 4: zoom += amount; ty = -1 + 2 * smooth; break;
             case 5: zoom += amount; ty = 1 - 2 * smooth; break;
             case 6: zoom += amount; tx = -1 + 2 * smooth; ty = -1 + 2 * smooth; break;
-            default:
+            case 7: case 8:
                 PushHoldReturnTimeline.Pose pose = PushHoldReturnTimeline.at(settings.motion, t, amount);
                 zoom = pose.zoom;
                 extraX = pose.x * width;
                 extraY = pose.y * height;
                 break;
+            default:
+                HandheldStillTimeline.Pose still = HandheldStillTimeline.at(settings.motion, t, amount);
+                zoom = still.zoom;
+                extraX = still.x * width;
+                extraY = still.y * height;
+                rotation = still.degrees;
+                break;
         }
-        float safety = shape ? 1.04f : 1f;
+        float safety = settings.motion >= 9 && motion ? 1f : shape ? 1.04f : 1f;
         float scale = Math.max((float) width / image.getWidth(), (float) height / image.getHeight()) * zoom * safety;
         float sw = image.getWidth() * scale, sh = image.getHeight() * scale;
         Matrix matrix = new Matrix();
         matrix.postScale(scale, scale);
         matrix.postTranslate((width - sw) / 2 + tx * Math.max(0, sw - width) / 2 + extraX,
                 (height - sh) / 2 + ty * Math.max(0, sh - height) / 2 + extraY);
+        if (rotation != 0) matrix.postRotate(rotation, width / 2f, height / 2f);
         if (shape) {
             float phase = (float) Math.sin(Math.PI * t) * settings.shapeStrength;
             Matrix effect = new Matrix();

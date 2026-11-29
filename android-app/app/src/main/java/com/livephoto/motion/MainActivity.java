@@ -34,9 +34,10 @@ public final class MainActivity extends Activity {
     private PreviewView preview;
     private TextView status, counter;
     private Button export;
-    private LinearLayout motionRow, shapeRow, randomRow, advancedRows, thumbnails;
-    private TextView randomResult, presetHint;
-    private SeekBar durationBar, motionStrengthBar;
+    private LinearLayout motionRow, shapeRow, randomRow, stillRow, advancedRows, thumbnails;
+    private TextView randomResult, stillResult, presetHint;
+    private final ArrayList<Button> stillButtons = new ArrayList<>();
+    private SeekBar motionStrengthBar;
     private long previewStart = System.currentTimeMillis();
     private int selected;
     private boolean busy;
@@ -100,7 +101,7 @@ public final class MainActivity extends Activity {
         content.addView(card, spaced(-1, -2, 16));
         card.addView(text("效果设置", 17, Color.rgb(30, 34, 42)));
         choiceGrid(card, "画面比例", MotionSettings.RATIOS, value -> { settings.ratio = value; resizePreview(); preview.invalidate(); });
-        choiceGrid(card, "效果类型", MotionSettings.MODES, value -> { settings.mode = value; if (value == 0) randomizeAll(); updateMode(); preview.invalidate(); });
+        choiceGrid(card, "效果类型", MotionSettings.MODES, value -> { settings.mode = value; if (value == 0 || value == 4) randomizeAll(); updateMode(); preview.invalidate(); });
         randomRow = column(); card.addView(randomRow);
         choiceGrid(randomRow, "随机内容", MotionSettings.RANDOM_SCOPES, value -> {
             settings.randomScope = value; randomizeAll(); updateMode();
@@ -116,6 +117,54 @@ public final class MainActivity extends Activity {
         all.setOnClickListener(v -> randomizeAll());
         randomResult = text("", 13, Color.rgb(100, 107, 117));
         randomRow.addView(randomResult, spaced(-1, -2, 8));
+        stillRow = column(); card.addView(stillRow);
+        stillRow.addView(text("静物拍摄效果合集 · 点击多选，长按仅选该项", 13, Color.rgb(100, 107, 117)), spaced(-1, -2, 12));
+        for (int i = 0; i < MotionSettings.STILL_NAMES.length; i++) {
+            if (i % 2 == 0) {
+                LinearLayout row = new LinearLayout(this);
+                stillRow.addView(row, spaced(-1, dp(42), i == 0 ? 6 : 7));
+            }
+            final int index = i;
+            Button option = new Button(this);
+            option.setText(MotionSettings.STILL_NAMES[i]); option.setTextSize(12); option.setAllCaps(false);
+            option.setPadding(0, 0, 0, 0); option.setMinHeight(0); option.setMinimumHeight(0);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+            if (i % 2 != 0) params.leftMargin = dp(7);
+            ((LinearLayout) stillRow.getChildAt(stillRow.getChildCount() - 1)).addView(option, params);
+            stillButtons.add(option);
+            option.setOnClickListener(v -> {
+                int selectedCount = 0;
+                for (boolean selectedPreset : settings.stillSelected) if (selectedPreset) selectedCount++;
+                if (settings.stillSelected[index] && selectedCount == 1) return;
+                settings.stillSelected[index] = !settings.stillSelected[index];
+                refreshStillButtons(); randomizeAll();
+            });
+            option.setOnLongClickListener(v -> {
+                java.util.Arrays.fill(settings.stillSelected, false);
+                settings.stillSelected[index] = true;
+                refreshStillButtons(); randomizeAll();
+                return true;
+            });
+        }
+        refreshStillButtons();
+        LinearLayout stillActions = new LinearLayout(this);
+        stillRow.addView(stillActions, spaced(-1, dp(42), 9));
+        Button selectAll = secondaryButton("全选 10 种");
+        Button stillCurrent = secondaryButton("重抽本张");
+        Button stillAll = secondaryButton("重抽全部");
+        stillActions.addView(selectAll, new LinearLayout.LayoutParams(0, -1, 1));
+        for (Button button : new Button[]{stillCurrent, stillAll}) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+            params.leftMargin = dp(6); stillActions.addView(button, params);
+        }
+        selectAll.setOnClickListener(v -> {
+            java.util.Arrays.fill(settings.stillSelected, true);
+            refreshStillButtons(); randomizeAll();
+        });
+        stillCurrent.setOnClickListener(v -> randomizeCurrent());
+        stillAll.setOnClickListener(v -> randomizeAll());
+        stillResult = text("", 13, Color.rgb(100, 107, 117));
+        stillRow.addView(stillResult, spaced(-1, -2, 8));
         motionRow = column(); card.addView(motionRow);
         choiceGrid(motionRow, "选择运镜", MotionSettings.MOTIONS, value -> {
             settings.motion = value;
@@ -123,14 +172,15 @@ public final class MainActivity extends Activity {
                 presetHint.setVisibility(value >= 7 ? View.VISIBLE : View.GONE);
                 presetHint.setText(value == 7
                         ? "快推微晃：0.4 秒推近约 18%，近景微晃，2.1–2.4 秒拉回"
-                        : "轻推漂移：3 秒；0.8 秒推近约 6%，近景缓慢漂移，1.8–2.1 秒拉回");
+                        : value == 8 ? "轻推漂移：按参考画面逐帧拟合，约 1.8 秒开始拉回；开头叠影未模拟"
+                        : "手持静物：缓慢漂移与轻微回摆；建议使用上方静物拍摄合集批量选择");
             }
             if (value == 7) {
-                if (durationBar != null) durationBar.setProgress(30 - 15);
                 if (motionStrengthBar != null) motionStrengthBar.setProgress(18 - 2);
             } else if (value == 8) {
-                if (durationBar != null) durationBar.setProgress(30 - 15);
-                if (motionStrengthBar != null) motionStrengthBar.setProgress(6 - 2);
+                if (motionStrengthBar != null) motionStrengthBar.setProgress(8 - 2);
+            } else if (value >= 9) {
+                if (motionStrengthBar != null) motionStrengthBar.setProgress(8 - 2);
             }
             replayPreview();
         });
@@ -143,7 +193,10 @@ public final class MainActivity extends Activity {
         card.addView(advanced, spaced(-1, dp(48), 6));
         advancedRows = column(); advancedRows.setVisibility(View.GONE); card.addView(advancedRows);
         advanced.setOnCheckedChangeListener((button, checked) -> advancedRows.setVisibility(checked ? View.VISIBLE : View.GONE));
-        durationBar = slider(advancedRows, "时长", 15, 50, 30, value -> settings.duration = value / 10f);
+        choiceGrid(advancedRows, "生成时长", new String[]{"固定 3.0 秒", "随机 2.88–3.10 秒"}, value -> {
+            settings.durationMode = value;
+            randomizeAll();
+        });
         motionStrengthBar = slider(advancedRows, "运镜强度", 2, 20, 8, value -> settings.motionStrength = value / 100f);
         slider(advancedRows, "形变强度", 25, 200, 100, value -> settings.shapeStrength = value / 100f);
         status = text("", 13, Color.rgb(95, 102, 112));
@@ -225,6 +278,9 @@ public final class MainActivity extends Activity {
         button.setTextColor(selected ? Color.WHITE : Color.rgb(46, 54, 65));
         button.setBackground(round(selected ? Color.rgb(41, 108, 209) : Color.rgb(239, 242, 246), 9));
     }
+    private void refreshStillButtons() {
+        for (int i = 0; i < stillButtons.size(); i++) styleChoice(stillButtons.get(i), settings.stillSelected[i]);
+    }
     private SeekBar slider(LinearLayout parent, String label, int min, int max, int initial, OnSelection action) {
         LinearLayout heading = new LinearLayout(this); heading.setOrientation(LinearLayout.HORIZONTAL);
         parent.addView(heading, spaced(-1, -2, 10));
@@ -239,7 +295,7 @@ public final class MainActivity extends Activity {
                 valueText.setText(formatSlider(label, value)); preview.invalidate();
             }
             public void onStartTrackingTouch(SeekBar bar) {}
-            public void onStopTrackingTouch(SeekBar bar) {}
+            public void onStopTrackingTouch(SeekBar bar) { replayPreview(); }
         });
         return bar;
     }
@@ -251,8 +307,9 @@ public final class MainActivity extends Activity {
     private void updateMode() {
         if (motionRow == null || shapeRow == null || randomRow == null) return;
         randomRow.setVisibility(settings.mode == 0 ? View.VISIBLE : View.GONE);
-        motionRow.setVisibility(settings.mode == 0 || settings.mode == 3 ? View.GONE : View.VISIBLE);
-        shapeRow.setVisibility(settings.mode == 0 || settings.mode == 2 ? View.GONE : View.VISIBLE);
+        stillRow.setVisibility(settings.mode == 4 ? View.VISIBLE : View.GONE);
+        motionRow.setVisibility(settings.mode == 0 || settings.mode == 3 || settings.mode == 4 ? View.GONE : View.VISIBLE);
+        shapeRow.setVisibility(settings.mode == 0 || settings.mode == 2 || settings.mode == 4 ? View.GONE : View.VISIBLE);
         updateRandomResult();
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -284,7 +341,7 @@ public final class MainActivity extends Activity {
             previewStart = System.currentTimeMillis();
             updateRandomResult();
             updateThumbnailSelection();
-            counter.setText("预览第 " + (selected + 1) + "/" + images.size() + " 张");
+            updateCounter();
             status.setText("");
         } catch (Exception error) {
             preview.setSource(null);
@@ -293,12 +350,16 @@ public final class MainActivity extends Activity {
         }
     }
     private MotionSettings activeSettings() {
-        if (settings.mode != 0 || resolved.size() <= selected) return settings;
+        if (resolved.size() <= selected) return settings;
         MotionSettings randomChoice = resolved.get(selected);
         MotionSettings result = new MotionSettings();
-        result.ratio = settings.ratio; result.mode = randomChoice.mode;
-        result.motion = randomChoice.motion; result.shape = randomChoice.shape;
-        result.duration = settings.duration; result.motionStrength = settings.motionStrength;
+        result.ratio = settings.ratio;
+        result.mode = settings.mode == 0 || settings.mode == 4 ? randomChoice.mode : settings.mode;
+        result.motion = settings.mode == 0 || settings.mode == 4 ? randomChoice.motion : settings.motion;
+        result.shape = settings.mode == 0 ? randomChoice.shape : settings.shape;
+        result.duration = settings.durationMode == 1 ? randomChoice.duration : 3f;
+        result.motionStrength = settings.mode == 4
+                ? MotionSettings.stillStrength(randomChoice.motion, settings.motionStrength) : settings.motionStrength;
         result.shapeStrength = settings.shapeStrength;
         return result;
     }
@@ -327,9 +388,9 @@ public final class MainActivity extends Activity {
                 return;
             }
             MotionSettings current = activeSettings();
-            float progress = ((System.currentTimeMillis() - previewStart) % Math.max(1, (long)(current.duration * 1000))) / (current.duration * 1000f);
+            float progress = Math.min(1f, (System.currentTimeMillis() - previewStart) / (current.duration * 1000f));
             MotionRenderer.draw(canvas, source, current, progress);
-            postInvalidateDelayed(66);
+            if (progress < 1f) postInvalidateDelayed(33);
         }
     }
     private void replayPreview() {
@@ -339,20 +400,26 @@ public final class MainActivity extends Activity {
     private void randomizeCurrent() {
         if (selected < resolved.size()) {
             resolved.set(selected, settings.resolved(random));
-            updateRandomResult(); replayPreview();
+            updateRandomResult(); updateCounter(); replayPreview();
         }
     }
     private void randomizeAll() {
         resolved.clear();
         for (int i = 0; i < images.size(); i++) resolved.add(settings.resolved(random));
-        updateRandomResult(); replayPreview();
+        updateRandomResult(); updateCounter(); replayPreview();
+    }
+    private void updateCounter() {
+        if (counter == null || images.isEmpty() || selected >= resolved.size()) return;
+        float duration = settings.durationMode == 1 ? resolved.get(selected).duration : 3f;
+        counter.setText(String.format(java.util.Locale.CHINA, "预览第 %d/%d 张 · %.2f 秒", selected + 1, images.size(), duration));
     }
     private void updateRandomResult() {
-        if (randomResult == null || selected >= resolved.size()) return;
+        if (randomResult == null || stillResult == null || selected >= resolved.size()) return;
         MotionSettings value = resolved.get(selected);
         String description = value.mode == 1 ? MotionSettings.MOTIONS[value.motion] + " + " + MotionSettings.SHAPES[value.shape]
                 : value.mode == 2 ? MotionSettings.MOTIONS[value.motion] : MotionSettings.SHAPES[value.shape];
         randomResult.setText("当前第 " + (selected + 1) + " 张：" + description + " · 预览即导出效果");
+        stillResult.setText("当前第 " + (selected + 1) + " 张：" + MotionSettings.MOTIONS[value.motion] + " · 预览即导出效果");
     }
     private void populateThumbnails() {
         thumbnails.removeAllViews();
@@ -393,13 +460,19 @@ public final class MainActivity extends Activity {
         busy = true; export.setEnabled(false);
         MotionSettings snapshot = new MotionSettings();
         snapshot.ratio = settings.ratio; snapshot.mode = settings.mode; snapshot.randomScope = settings.randomScope; snapshot.motion = settings.motion;
-        snapshot.shape = settings.shape; snapshot.duration = settings.duration;
+        snapshot.shape = settings.shape; snapshot.durationMode = settings.durationMode; snapshot.duration = 3f;
         snapshot.motionStrength = settings.motionStrength; snapshot.shapeStrength = settings.shapeStrength;
         ArrayList<MotionSettings> exportChoices = new ArrayList<>();
         for (MotionSettings choice : resolved) {
             MotionSettings copy = new MotionSettings();
-            copy.ratio = snapshot.ratio; copy.mode = choice.mode; copy.motion = choice.motion; copy.shape = choice.shape;
-            copy.duration = snapshot.duration; copy.motionStrength = snapshot.motionStrength; copy.shapeStrength = snapshot.shapeStrength;
+            copy.ratio = snapshot.ratio;
+            copy.mode = snapshot.mode == 0 || snapshot.mode == 4 ? choice.mode : snapshot.mode;
+            copy.motion = snapshot.mode == 0 || snapshot.mode == 4 ? choice.motion : snapshot.motion;
+            copy.shape = snapshot.mode == 0 ? choice.shape : snapshot.shape;
+            copy.duration = snapshot.durationMode == 1 ? choice.duration : 3f;
+            copy.motionStrength = snapshot.mode == 4
+                    ? MotionSettings.stillStrength(copy.motion, snapshot.motionStrength) : snapshot.motionStrength;
+            copy.shapeStrength = snapshot.shapeStrength;
             exportChoices.add(copy);
         }
         new Thread(() -> {
@@ -407,7 +480,7 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < images.size(); i++) {
                 int index = i; handler.post(() -> status.setText("正在生成 " + (index + 1) + "/" + images.size()));
                 try {
-                    MotionPhotoExporter.export(this, images.get(i), snapshot.mode == 0 ? exportChoices.get(i) : snapshot,
+                    MotionPhotoExporter.export(this, images.get(i), exportChoices.get(i),
                             "IMG_LP_" + System.currentTimeMillis() + "_" + i); success++;
                 } catch (Exception error) { failure = error.getMessage(); }
             }
