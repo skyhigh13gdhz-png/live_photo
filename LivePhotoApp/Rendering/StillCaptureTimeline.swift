@@ -95,17 +95,17 @@ enum StillCaptureTimeline {
         ],
         [ // 7.mov
             [1.0000, 0.0, 0.0, 0.0],
-            [1.0101, -2.0, -2.0, -0.3],
-            [1.0204, -6.0, -1.0, -0.3],
-            [1.0526, -12.0, 0.0, -0.6],
-            [1.0638, -14.0, 0.0, -0.6],
-            [1.0870, -14.0, 3.0, -0.6],
-            [1.0870, -14.0, 3.0, -0.6],
-            [1.0753, -9.0, 3.0, -0.6],
-            [1.0753, -7.0, 4.0, -0.6],
-            [1.0989, -8.0, 4.0, -0.6],
-            [1.1111, -8.0, 5.0, -0.3],
-            [1.1111, -7.0, 6.0, 0.0],
+            [1.0101, -2.577, -1.149, -0.156],
+            [1.0153, -5.986, -0.724, -0.469],
+            [1.0388, -10.838, -0.109, -0.500],
+            [1.0608, -14.157, 0.231, -0.656],
+            [1.0822, -14.366, 1.912, -0.969],
+            [1.0881, -13.891, 2.891, -1.000],
+            [1.0862, -11.165, 2.978, -1.000],
+            [1.0866, -7.741, 3.120, -0.969],
+            [1.0934, -7.736, 3.730, -0.656],
+            [1.1108, -8.039, 4.443, -0.469],
+            [1.1173, -7.489, 5.269, 0.000],
         ],
         [ // 8.mov
             [1.0000, 0.0, 0.0, 0.0],
@@ -192,10 +192,11 @@ enum StillCaptureTimeline {
         let position = progress * Double(keys.count - 1)
         let left = min(keys.count - 2, Int(position))
         let fraction = position - Double(left)
-        let scale = channel(keys, left, fraction, 0)
-        let dx = channel(keys, left, fraction, 1)
-        let dy = channel(keys, left, fraction, 2)
-        let angle = channel(keys, left, fraction, 3)
+        let smoothReturn = index == 6
+        let scale = channel(keys, left, fraction, 0, allowOvershoot: smoothReturn)
+        let dx = channel(keys, left, fraction, 1, allowOvershoot: smoothReturn)
+        let dy = channel(keys, left, fraction, 2, allowOvershoot: smoothReturn)
+        let angle = channel(keys, left, fraction, 3, allowOvershoot: smoothReturn)
         let minScale = keys.map { $0[0] }.min() ?? 1
         let xs = keys.map { $0[1] }, ys = keys.map { $0[2] }
         let centerX = ((xs.min() ?? 0) + (xs.max() ?? 0)) / 2
@@ -207,7 +208,8 @@ enum StillCaptureTimeline {
                     degrees: angle * intensity)
     }
 
-    private static func channel(_ keys: [[Double]], _ left: Int, _ t: Double, _ channel: Int) -> Double {
+    private static func channel(_ keys: [[Double]], _ left: Int, _ t: Double, _ channel: Int,
+                                allowOvershoot: Bool) -> Double {
         let a = keys[left][channel], b = keys[left + 1][channel]
         let before = keys[max(0, left - 1)][channel]
         let after = keys[min(keys.count - 1, left + 2)][channel]
@@ -215,7 +217,7 @@ enum StillCaptureTimeline {
         let t2 = t * t, t3 = t2 * t
         let value = (2*t3 - 3*t2 + 1)*a + (t3 - 2*t2 + t)*tangentA
             + (-2*t3 + 3*t2)*b + (t3 - t2)*tangentB
-        return min(max(value, min(a, b)), max(a, b))
+        return allowOvershoot ? value : min(max(value, min(a, b)), max(a, b))
     }
 
     private static func smooth(_ value: Double) -> Double {

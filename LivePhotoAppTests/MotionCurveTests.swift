@@ -133,6 +133,14 @@ final class MotionCurveTests: XCTestCase {
         XCTAssertNotEqual(gentleAtTwoSeconds.zoom, gentleAtLater.zoom, accuracy: 0.001)
     }
 
+    func testReturnPan7KeepsMovingThroughFormerPlateau() {
+        let at125 = StillCaptureTimeline.pose(for: .returnPan7, progress: 1.25 / 2.75, strength: 0.08)
+        let at150 = StillCaptureTimeline.pose(for: .returnPan7, progress: 1.50 / 2.75, strength: 0.08)
+        let at175 = StillCaptureTimeline.pose(for: .returnPan7, progress: 1.75 / 2.75, strength: 0.08)
+        XCTAssertNotEqual(at125.x, at150.x, accuracy: 0.001)
+        XCTAssertGreaterThan(at175.x, at150.x)
+    }
+
     @MainActor
     func testStillPreviewUsesSameResolvedEffectAsExport() {
         let model = ComposerModel()
