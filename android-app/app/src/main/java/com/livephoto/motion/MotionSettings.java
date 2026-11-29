@@ -34,7 +34,7 @@ final class MotionSettings {
         MotionSettings copy = new MotionSettings();
         copy.ratio = ratio; copy.mode = mode; copy.motion = motion; copy.shape = shape; copy.randomScope = randomScope;
         copy.durationMode = durationMode;
-        copy.duration = durationMode == 1 ? (288 + random.nextInt(23)) / 100f : 3f;
+        copy.duration = durationMode == 1 ? (87 + random.nextInt(6)) / 30f : 3f;
         copy.motionStrength = motionStrength; copy.shapeStrength = shapeStrength;
         if (copy.mode == 0) {
             copy.mode = randomScope == 0 ? 1 : randomScope == 1 ? 2 : 3;

@@ -193,7 +193,7 @@ public final class MainActivity extends Activity {
         card.addView(advanced, spaced(-1, dp(48), 6));
         advancedRows = column(); advancedRows.setVisibility(View.GONE); card.addView(advancedRows);
         advanced.setOnCheckedChangeListener((button, checked) -> advancedRows.setVisibility(checked ? View.VISIBLE : View.GONE));
-        choiceGrid(advancedRows, "生成时长", new String[]{"固定 3.0 秒", "随机 2.88–3.10 秒"}, value -> {
+        choiceGrid(advancedRows, "生成时长", new String[]{"固定 3.0 秒", "随机 2.90–3.07 秒"}, value -> {
             settings.durationMode = value;
             randomizeAll();
         });
