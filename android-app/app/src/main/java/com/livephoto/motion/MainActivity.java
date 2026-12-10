@@ -26,6 +26,7 @@ import java.util.Random;
 
 public final class MainActivity extends Activity {
     private static final int PICK_IMAGES = 1;
+    private static final int MAX_IMAGES = 100;
     private final ArrayList<Uri> images = new ArrayList<>();
     private final ArrayList<MotionSettings> resolved = new ArrayList<>();
     private final MotionSettings settings = new MotionSettings();
@@ -317,7 +318,7 @@ public final class MainActivity extends Activity {
         if (request != PICK_IMAGES || result != RESULT_OK || data == null) return;
         images.clear();
         if (data.getClipData() != null) {
-            for (int i = 0; i < Math.min(20, data.getClipData().getItemCount()); i++)
+            for (int i = 0; i < Math.min(MAX_IMAGES, data.getClipData().getItemCount()); i++)
                 images.add(data.getClipData().getItemAt(i).getUri());
         } else if (data.getData() != null) images.add(data.getData());
         selected = 0; resolved.clear();
@@ -325,6 +326,8 @@ public final class MainActivity extends Activity {
         populateThumbnails();
         export.setEnabled(!images.isEmpty());
         loadPreview();
+        if (data.getClipData() != null && data.getClipData().getItemCount() > MAX_IMAGES)
+            android.widget.Toast.makeText(this, "一次最多处理 100 张，已选取前 100 张", android.widget.Toast.LENGTH_LONG).show();
     }
     private void loadPreview() {
         if (images.isEmpty()) return;
