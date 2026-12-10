@@ -28,6 +28,11 @@
 - [静物拍摄合集迁移记录](docs/still-capture-collection.md)
 - [iPhone Live Photo 时长调查](docs/iphone-live-duration-study.md)
 - [macOS 原型参考说明](references/macos-prototype/README.md)
+- [Mac 静物 Live Photo 批处理脚本](MacBatchScript/README.md)
+
+## Mac 批处理脚本
+
+`MacBatchScript/` 是独立脚本版工具：选一个输入目录后，递归查找图片并逐张随机使用静物拍摄合集的 10 种运镜之一；输出目录默认为同级的 `<输入目录名>_live`，保留子目录和图片文件名，生成配对 JPG/MOV Live Photo 文件。适合从 Finder 双击 `.command` 或在终端调用。
 
 ## 原型参考边界
 
