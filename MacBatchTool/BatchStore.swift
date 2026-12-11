@@ -53,6 +53,12 @@ final class BatchStore: ObservableObject {
     var selectedNode: BatchNode? { selectedNodeID.flatMap { nodesByID[$0] } }
     var selectedPhoto: BatchNode? { selectedPhotoID.flatMap { nodesByID[$0] } }
     var outputPath: String? { outputURL?.path }
+    var canRevealOutputDirectory: Bool {
+        guard let outputURL else { return false }
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: outputURL.path, isDirectory: &isDirectory)
+            && isDirectory.boolValue
+    }
     func node(withID id: UUID) -> BatchNode? { nodesByID[id] }
     var imageCount: Int { allPhotoNodes.count }
     var checkedCount: Int { checkedPhotoIDs.count }
@@ -377,6 +383,14 @@ final class BatchStore: ObservableObject {
     }
 
     func cancelExport() { exportTask?.cancel() }
+
+    func revealOutputDirectory() {
+        guard !isExporting, let outputURL, canRevealOutputDirectory else {
+            statusText = "导出目录尚未生成。"
+            return
+        }
+        NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+    }
 
     private func beginExport(ids: [UUID], replace: Bool) {
         guard let outputURL else { return }

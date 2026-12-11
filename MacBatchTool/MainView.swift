@@ -244,6 +244,11 @@ struct MainView: View {
                         }
                     }
                     Spacer()
+                    if store.canRevealOutputDirectory {
+                        Button("在访达中显示") { store.revealOutputDirectory() }
+                            .buttonStyle(.bordered)
+                            .help("在访达中打开生成的 Live Photo 输出目录")
+                    }
                     if store.failedCount > 0 {
                         Button("重试失败（\(store.failedCount)）") { store.export(.failed) }.buttonStyle(.bordered)
                     }
