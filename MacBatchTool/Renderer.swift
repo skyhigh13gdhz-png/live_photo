@@ -101,16 +101,20 @@ struct StillMotionRenderer {
         ])
         let depthDisplacedBackground = base.applyingFilter("CIDisplacementDistortion", parameters: [
             "inputDisplacementImage": displacement,
-            kCIInputScaleKey: outputSize.width * 0.055 * amount
+            kCIInputScaleKey: outputSize.width * 0.025 * amount
         ]).cropped(to: bounds)
         let movedBackground = depthDisplacedBackground.transformed(by: CGAffineTransform(
-            translationX: phase * outputSize.width * 0.01 * intensityScale,
-            y: phase * outputSize.height * 0.003 * intensityScale
+            translationX: phase * outputSize.width * 0.0045 * intensityScale,
+            y: phase * outputSize.height * 0.0015 * intensityScale
         )).cropped(to: bounds)
 
         guard let foregroundMask else { return movedBackground }
-        let softMask = foregroundMask.applyingFilter("CIGaussianBlur", parameters: [
-            kCIInputRadiusKey: 1.5
+        let maskExpansion = max(4, min(12, outputSize.width * 0.008))
+        let expandedMask = foregroundMask.applyingFilter("CIMorphologyMaximum", parameters: [
+            kCIInputRadiusKey: maskExpansion
+        ])
+        let softMask = expandedMask.applyingFilter("CIGaussianBlur", parameters: [
+            kCIInputRadiusKey: 0.6
         ]).cropped(to: bounds)
         return base.applyingFilter("CIBlendWithMask", parameters: [
             kCIInputBackgroundImageKey: movedBackground,

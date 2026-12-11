@@ -9,7 +9,7 @@ actor PreviewService {
 
     func preview(source: URL, effect: MotionEffect, duration: Double) async throws -> URL {
         let values = try source.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-        let key = "preview-v3|\(source.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(effect.rawValue)|\(duration)"
+        let key = "preview-v4|\(source.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(effect.rawValue)|\(duration)"
         let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let output = directory.appendingPathComponent(digest + ".mov")
