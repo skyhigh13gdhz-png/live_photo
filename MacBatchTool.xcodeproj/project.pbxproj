@@ -1,0 +1,62 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+/* Begin PBXBuildFile section */
+ 0000000000000000000007D0 = {isa = PBXBuildFile; fileRef = 0000000000000000000003E8; };
+ 0000000000000000000007D1 = {isa = PBXBuildFile; fileRef = 0000000000000000000003E9; };
+ 0000000000000000000007D2 = {isa = PBXBuildFile; fileRef = 0000000000000000000003EA; };
+ 0000000000000000000007D3 = {isa = PBXBuildFile; fileRef = 0000000000000000000003EB; };
+ 0000000000000000000007D4 = {isa = PBXBuildFile; fileRef = 0000000000000000000003EC; };
+ 0000000000000000000007D5 = {isa = PBXBuildFile; fileRef = 0000000000000000000003ED; };
+ 0000000000000000000007D6 = {isa = PBXBuildFile; fileRef = 0000000000000000000003EE; };
+ 0000000000000000000007D7 = {isa = PBXBuildFile; fileRef = 0000000000000000000003EF; };
+ 0000000000000000000007D8 = {isa = PBXBuildFile; fileRef = 0000000000000000000003F0; };
+  0000000000000000000007D9 = {isa = PBXBuildFile; fileRef = 0000000000000000000003F1; };
+  0000000000000000000007DA = {isa = PBXBuildFile; fileRef = 0000000000000000000003F2; };
+/* End PBXBuildFile section */
+/* Begin PBXFileReference section */
+ 0000000000000000000003E8 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/App.swift; sourceTree = "<group>"; };
+ 0000000000000000000003E9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/Models.swift; sourceTree = "<group>"; };
+ 0000000000000000000003EA = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/BatchStore.swift; sourceTree = "<group>"; };
+ 0000000000000000000003EB = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/ImageServices.swift; sourceTree = "<group>"; };
+ 0000000000000000000003EC = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/Renderer.swift; sourceTree = "<group>"; };
+ 0000000000000000000003ED = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/LivePhotoExporter.swift; sourceTree = "<group>"; };
+ 0000000000000000000003EE = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/PreviewService.swift; sourceTree = "<group>"; };
+ 0000000000000000000003EF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/TreeOutlineView.swift; sourceTree = "<group>"; };
+ 0000000000000000000003F0 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/MainView.swift; sourceTree = "<group>"; };
+ 000000000000000000000BB8 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacBatchTool.app; sourceTree = BUILT_PRODUCTS_DIR; };
+  0000000000000000000003F1 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/Sources/MotionConfiguration.swift; sourceTree = "<group>"; };
+  0000000000000000000003F2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBatchTool/Sources/StillCaptureTimeline.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+/* Begin PBXGroup section */
+ 000000000000000000000002 = {isa = PBXGroup; children = (0000000000000000000003E8, 0000000000000000000003E9, 0000000000000000000003EA, 0000000000000000000003EB, 0000000000000000000003EC, 0000000000000000000003ED, 0000000000000000000003EE, 0000000000000000000003EF, 0000000000000000000003F0, 0000000000000000000003F1, 0000000000000000000003F2, 000000000000000000000003); sourceTree = "<group>"; };
+ 000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000BB8,); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+/* Begin PBXNativeTarget section */
+ 000000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000005; buildPhases = (000000000000000000000006, 000000000000000000000007, 000000000000000000000008,); buildRules = (); dependencies = (); name = MacBatchTool; productName = MacBatchTool; productReference = 000000000000000000000BB8; productType = "com.apple.product-type.application"; };
+/* End PBXNativeTarget section */
+/* Begin PBXProject section */
+ 000000000000000000000009 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2660;}; buildConfigurationList = 00000000000000000000000A; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; mainGroup = 000000000000000000000002; productRefGroup = 000000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000004,); };
+/* End PBXProject section */
+/* Begin PBXFrameworksBuildPhase section */
+ 000000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+/* Begin PBXResourcesBuildPhase section */
+ 000000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+/* Begin PBXSourcesBuildPhase section */
+ 000000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000007D0, 0000000000000000000007D1, 0000000000000000000007D2, 0000000000000000000007D3, 0000000000000000000007D4, 0000000000000000000007D5, 0000000000000000000007D6, 0000000000000000000007D7, 0000000000000000000007D8, 0000000000000000000007D9, 0000000000000000000007DA,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+/* Begin XCBuildConfiguration section */
+ 00000000000000000000000B = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal;}; name = Debug; };
+ 00000000000000000000000C = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal;}; name = Release; };
+ 00000000000000000000000D = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "静物 Live Photo 批处理"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photo-video"; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.skyhigh.livephoto.macbatch; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal;}; name = Debug; };
+ 00000000000000000000000E = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "静物 Live Photo 批处理"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photo-video"; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.skyhigh.livephoto.macbatch; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; SWIFT_STRICT_CONCURRENCY = minimal;}; name = Release; };
+/* End XCBuildConfiguration section */
+/* Begin XCConfigurationList section */
+ 00000000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000000B, 00000000000000000000000C,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ 000000000000000000000005 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000000D, 00000000000000000000000E,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+ };
+ rootObject = 000000000000000000000009;
+}

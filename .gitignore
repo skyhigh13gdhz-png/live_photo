@@ -5,6 +5,7 @@ DerivedData/
 
 # Build output
 build/
+dist/
 *.ipa
 *.dSYM
 
