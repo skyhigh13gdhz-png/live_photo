@@ -23,6 +23,7 @@ final class BatchNode: Identifiable {
     var photoCount = 0
     var effect: MotionEffect?
     var duration: Double = 3
+    var effectPinned = false
     var state: ExportState = .waiting
     var previewReviewed = false
     var errorMessage: String?
@@ -50,6 +51,7 @@ struct SavedPhotoState: Codable {
     var duration: Double
     var exported: Bool
     var previewReviewed: Bool
+    var effectPinned: Bool? = nil
 }
 
 struct BatchManifest: Codable {

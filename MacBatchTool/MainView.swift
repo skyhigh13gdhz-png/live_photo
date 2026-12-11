@@ -107,7 +107,7 @@ struct MainView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(store.selectedPhoto?.name ?? "动态预览").font(.headline).lineLimit(1)
                     if let photo = store.selectedPhoto {
-                        Text("\(photo.effect?.title ?? "效果待分配") · \(String(format: "%.2f", photo.duration)) 秒 · \(photo.state.label)")
+                        Text("\(photo.effect?.title ?? "效果待分配")\(photo.effectPinned ? " · 手动指定" : "") · \(String(format: "%.2f", photo.duration)) 秒 · \(photo.state.label)")
                             .font(.caption).foregroundStyle(.secondary)
                         if let error = photo.errorMessage {
                             Text(error).font(.caption).foregroundStyle(.red).lineLimit(2).help(error)
@@ -117,7 +117,24 @@ struct MainView: View {
                     }
                 }
                 Spacer()
-                if store.selectedPhoto != nil {
+                if let photo = store.selectedPhoto {
+                    Menu {
+                        ForEach(MotionEffect.stillCases) { effect in
+                            Button {
+                                store.chooseEffectForCurrent(effect)
+                            } label: {
+                                if photo.effect == effect {
+                                    Label(effect.title, systemImage: "checkmark")
+                                } else {
+                                    Text(effect.title)
+                                }
+                            }
+                        }
+                    } label: {
+                        Label("本张选择效果", systemImage: "slider.horizontal.3")
+                    }
+                    .menuStyle(.borderedButton)
+                    .disabled(store.isExporting)
                     Button { store.regenerate(.current) } label: { Label("重抽本张", systemImage: "shuffle") }
                         .buttonStyle(.bordered).disabled(store.isExporting || store.enabledEffects.isEmpty)
                 }
@@ -139,6 +156,9 @@ struct MainView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let player {
+                CompactPlaybackControls(player: player)
+            }
             HStack {
                 if let photo = store.selectedPhoto, let url = photo.url {
                     Text(url.deletingLastPathComponent().path).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -274,7 +294,7 @@ private struct NativePlayerSurface: NSViewRepresentable {
 
     func makeNSView(context: Context) -> AVPlayerView {
         let view = AVPlayerView()
-        view.controlsStyle = .floating
+        view.controlsStyle = .none
         view.videoGravity = .resizeAspect
         view.player = player
         return view
@@ -282,5 +302,55 @@ private struct NativePlayerSurface: NSViewRepresentable {
 
     func updateNSView(_ view: AVPlayerView, context: Context) {
         if view.player !== player { view.player = player }
+    }
+}
+
+private struct CompactPlaybackControls: View {
+    let player: AVPlayer
+
+    var body: some View {
+        TimelineView(.periodic(from: Date.now, by: 0.1)) { _ in
+            let current = seconds(player.currentTime())
+            let duration = seconds(player.currentItem?.duration ?? .zero)
+            HStack(spacing: 9) {
+                Button {
+                    if player.rate == 0 { player.play() } else { player.pause() }
+                } label: {
+                    Image(systemName: player.rate == 0 ? "play.fill" : "pause.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 20, height: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(player.rate == 0 ? "播放预览" : "暂停预览")
+
+                Slider(
+                    value: Binding(
+                        get: { current },
+                        set: { player.seek(to: CMTime(seconds: $0, preferredTimescale: 600)) }
+                    ),
+                    in: 0...max(duration, 0.01)
+                )
+                .controlSize(.small)
+                .disabled(duration <= 0)
+
+                Text("\(clockText(current)) / \(clockText(duration))")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 72, alignment: .trailing)
+            }
+            .frame(height: 22)
+            .padding(.horizontal, 2)
+        }
+    }
+
+    private func seconds(_ time: CMTime) -> Double {
+        let value = CMTimeGetSeconds(time)
+        return value.isFinite ? max(0, value) : 0
+    }
+
+    private func clockText(_ value: Double) -> String {
+        let total = max(0, Int(value.rounded(.down)))
+        return String(format: "%02d:%02d", total / 60, total % 60)
     }
 }

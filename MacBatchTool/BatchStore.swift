@@ -146,7 +146,8 @@ final class BatchStore: ObservableObject {
                 if let old = oldByPath.removeValue(forKey: image.relativePath),
                    old.byteCount == image.byteCount, old.modifiedAt == image.modifiedAt,
                    let oldEffect = MotionEffect(rawValue: old.effectRawValue) {
-                    let effectAllowed = enabledEffects.contains(oldEffect)
+                    photo.effectPinned = old.effectPinned ?? false
+                    let effectAllowed = photo.effectPinned || enabledEffects.contains(oldEffect)
                     photo.effect = effectAllowed ? oldEffect : (enabledEffects.randomElement() ?? MotionEffect.stillCases[0])
                     photo.duration = old.duration
                     photo.previewReviewed = old.previewReviewed && effectAllowed
@@ -229,6 +230,20 @@ final class BatchStore: ObservableObject {
         persistManifest()
     }
 
+    func chooseEffectForCurrent(_ effect: MotionEffect) {
+        guard !isExporting, let photo = selectedPhoto else { return }
+        photo.effect = effect
+        photo.effectPinned = true
+        photo.previewReviewed = false
+        photo.state = photo.outputNameConflict ? .blocked : .ready
+        if !photo.outputNameConflict { photo.errorMessage = nil }
+        updateEffectCounts()
+        reloadTree()
+        persistManifest()
+        statusText = "本张效果已指定为「\(effect.title)」，正在更新预览。"
+        selectPhoto(photo)
+    }
+
     func toggleChecked(_ node: BatchNode) {
         guard !isExporting else { return }
         let ids = node.photos.map(\.id)
@@ -284,7 +299,7 @@ final class BatchStore: ObservableObject {
         } else { enabledEffects.insert(effect) }
         var reassigned = 0
         var selectedWasReassigned = false
-        for photo in allPhotoNodes where !enabledEffects.contains(photo.effect ?? effect) {
+        for photo in allPhotoNodes where !photo.effectPinned && !enabledEffects.contains(photo.effect ?? effect) {
             photo.effect = enabledEffects.randomElement() ?? MotionEffect.stillCases[0]
             photo.previewReviewed = false
             photo.state = photo.outputNameConflict ? .blocked : .ready
@@ -321,6 +336,7 @@ final class BatchStore: ObservableObject {
         for photo in photos {
             let alternatives = pool.filter { $0 != photo.effect }
             photo.effect = (alternatives.isEmpty ? pool : alternatives).randomElement() ?? pool[0]
+            photo.effectPinned = false
             photo.duration = randomizeDuration ? Double(Int.random(in: MotionConfiguration.naturalDurationFrames)) / 30 : 3
             photo.state = photo.outputNameConflict ? .blocked : .ready
             if !photo.outputNameConflict { photo.errorMessage = nil }
@@ -467,7 +483,7 @@ final class BatchStore: ObservableObject {
             guard let relative = relativePath(for: photo), let effect = photo.effect else { return nil }
             return SavedPhotoState(relativePath: relative, byteCount: photo.byteCount, modifiedAt: photo.modifiedAt,
                                    effectRawValue: effect.rawValue, duration: photo.duration, exported: photo.state == .exported,
-                                   previewReviewed: photo.previewReviewed)
+                                   previewReviewed: photo.previewReviewed, effectPinned: photo.effectPinned)
         }
         var manifest = BatchManifest(inputPath: inputURL.path, photos: photos,
                                      enabledEffectRawValues: enabledEffects.map(\.rawValue).sorted(),
