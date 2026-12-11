@@ -34,6 +34,8 @@
 ## 重要限制
 
 - 输出的是 Apple Live Photo 配对 JPEG/MOV 文件，文件对在 Mac 上由应用校验元数据；仍建议导入“照片”或 iPhone 做最终播放验收。不同系统/平台对手工生成 Live Photo 文件的识别行为可能不同。
+- 同一子目录里若存在主文件名相同、扩展名不同的图片（例如 `商品.jpg` 与 `商品.png`），它们无法同时映射为 `商品.jpg`/`商品.mov`。工具会将冲突项标记为“输出名冲突”并跳过，需先重命名源图后重新扫描。
+- 动态预览使用 AppKit 原生 `AVPlayerView` 播放，以避免 macOS 26.6.2 上 SwiftUI `VideoPlayer` 初始化崩溃。
 - 配对静态图采用运动轨迹中点对应的视频帧。源图保留方向并合成透明区域为白色背景；输出照片统一为 JPEG。
 - `.gif` 仅取静态首帧；支持 JPG、JPEG、PNG、HEIC、TIF、TIFF、BMP 和 GIF。
 - 首次构建未配置 Developer ID 公证。Xcode 本机运行可用；向其他 Mac 分发前应使用开发者签名并公证。

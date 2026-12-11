@@ -22,7 +22,7 @@ struct MainView: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .onChange(of: store.previewURL) { _, url in
-            guard let url else { player = nil; return }
+            guard let url else { player?.pause(); player = nil; return }
             let newPlayer = AVPlayer(url: url)
             newPlayer.actionAtItemEnd = .pause
             player = newPlayer
@@ -109,6 +109,9 @@ struct MainView: View {
                     if let photo = store.selectedPhoto {
                         Text("\(photo.effect?.title ?? "效果待分配") · \(String(format: "%.2f", photo.duration)) 秒 · \(photo.state.label)")
                             .font(.caption).foregroundStyle(.secondary)
+                        if let error = photo.errorMessage {
+                            Text(error).font(.caption).foregroundStyle(.red).lineLimit(2).help(error)
+                        }
                     } else {
                         Text("从左侧目录树选择图片").font(.caption).foregroundStyle(.secondary)
                     }
@@ -122,7 +125,9 @@ struct MainView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.88))
                 if let player {
-                    VideoPlayer(player: player).clipShape(RoundedRectangle(cornerRadius: 14)).padding(8)
+                    NativePlayerSurface(player: player)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .padding(8)
                 } else if let previewImage, !store.previewIsLoading {
                     Image(nsImage: previewImage).resizable().scaledToFit().padding(20)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -257,6 +262,25 @@ private extension ExportState {
         case .exporting: "导出中"
         case .exported: "已导出"
         case .failed: "失败"
+        case .blocked: "输出名冲突"
         }
+    }
+}
+
+/// Use AppKit's AVPlayerView directly. SwiftUI's VideoPlayer crashes in the
+/// user's macOS 26.6.2 runtime while building its AVKit SwiftUI view metadata.
+private struct NativePlayerSurface: NSViewRepresentable {
+    let player: AVPlayer
+
+    func makeNSView(context: Context) -> AVPlayerView {
+        let view = AVPlayerView()
+        view.controlsStyle = .floating
+        view.videoGravity = .resizeAspect
+        view.player = player
+        return view
+    }
+
+    func updateNSView(_ view: AVPlayerView, context: Context) {
+        if view.player !== player { view.player = player }
     }
 }

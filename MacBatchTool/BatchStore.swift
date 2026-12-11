@@ -47,6 +47,7 @@ final class BatchStore: ObservableObject {
     private var pendingNeedsReplace = false
     private var pendingHasUnreviewed = false
     private var pendingSpaceWarning = false
+    private var pendingConflictCount = 0
     private var scanTask: Task<Void, Never>?
 
     var selectedNode: BatchNode? { selectedNodeID.flatMap { nodesByID[$0] } }
@@ -63,6 +64,7 @@ final class BatchStore: ObservableObject {
     var exportConfirmationActionLabel: String { pendingNeedsReplace ? "替换并导出" : "仍然导出" }
     var exportConfirmationMessage: String {
         var warnings: [String] = []
+        if pendingConflictCount > 0 { warnings.append("有 \(pendingConflictCount) 张因同一目录内文件主名重复而跳过，请先重命名源图。") }
         if pendingHasUnreviewed { warnings.append("本次范围有 \(unreviewedCount) 张预览尚未完整播放。") }
         if pendingNeedsReplace { warnings.append("本次范围已有同名 JPG/MOV，确认后会替换这些配对文件。") }
         if pendingSpaceWarning {
@@ -102,6 +104,17 @@ final class BatchStore: ObservableObject {
             let scanned = try await scanner.scan(url)
             try Task.checkCancellation()
             guard !scanned.isEmpty else { statusText = "没有找到支持的图片。"; return }
+            var outputStemCounts: [String: Int] = [:]
+            for image in scanned {
+                let stem = URL(fileURLWithPath: image.relativePath).deletingPathExtension().path
+                    .precomposedStringWithCanonicalMapping.lowercased()
+                outputStemCounts[stem, default: 0] += 1
+            }
+            let conflictingPhotoIDs = Set(scanned.compactMap { image -> UUID? in
+                let stem = URL(fileURLWithPath: image.relativePath).deletingPathExtension().path
+                    .precomposedStringWithCanonicalMapping.lowercased()
+                return outputStemCounts[stem, default: 0] > 1 ? image.id : nil
+            })
             let saved = await manifestStore.load(root: url)
             if let storedValues = saved?.enabledEffectRawValues {
                 let storedEffects = Set(storedValues.compactMap(MotionEffect.init(rawValue:)))
@@ -146,6 +159,12 @@ final class BatchStore: ObservableObject {
                     photo.duration = randomizeDuration ? Double(Int.random(in: MotionConfiguration.naturalDurationFrames)) / 30 : 3
                     photo.state = .ready
                 }
+                if conflictingPhotoIDs.contains(image.id) {
+                    photo.outputNameConflict = true
+                    photo.state = .blocked
+                    photo.previewReviewed = false
+                    photo.errorMessage = "同一目录内存在相同文件主名的图片，输出 JPG/MOV 会重名。请先重命名源文件。"
+                }
                 parent.children.append(photo); index[photo.id] = photo
             }
             sortTree(root)
@@ -175,8 +194,10 @@ final class BatchStore: ObservableObject {
         selectedNodeID = node.id; selectedPhotoID = node.id
         previewTask?.cancel()
         let wasExported = node.state == .exported
-        previewIsLoading = true; previewURL = nil; node.errorMessage = nil
-        node.state = wasExported ? .exported : .previewing
+        let wasBlocked = node.outputNameConflict
+        previewIsLoading = true; previewURL = nil
+        if !wasBlocked { node.errorMessage = nil }
+        node.state = wasExported ? .exported : (wasBlocked ? .blocked : .previewing)
         reloadNode(node)
         let id = node.id, duration = node.duration
         previewTask = Task {
@@ -184,12 +205,13 @@ final class BatchStore: ObservableObject {
                 let url = try await previewService.preview(source: source, effect: effect, duration: duration)
                 guard !Task.isCancelled, selectedPhotoID == id else { return }
                 previewURL = url; previewIsLoading = false
-                if node.state != .exported { node.state = .ready }
+                if !wasExported && !wasBlocked { node.state = .ready }
                 reloadNode(node)
             } catch {
                 guard !Task.isCancelled, selectedPhotoID == id else { return }
-                previewIsLoading = false; node.state = wasExported ? .exported : .failed
-                node.errorMessage = error.localizedDescription
+                previewIsLoading = false
+                node.state = wasExported ? .exported : (wasBlocked ? .blocked : .failed)
+                if !wasBlocked { node.errorMessage = error.localizedDescription }
                 reloadNode(node); statusText = "预览失败：\(error.localizedDescription)"
             }
         }
@@ -265,7 +287,7 @@ final class BatchStore: ObservableObject {
         for photo in allPhotoNodes where !enabledEffects.contains(photo.effect ?? effect) {
             photo.effect = enabledEffects.randomElement() ?? MotionEffect.stillCases[0]
             photo.previewReviewed = false
-            photo.state = .ready
+            photo.state = photo.outputNameConflict ? .blocked : .ready
             if photo.id == selectedPhotoID { selectedWasReassigned = true }
             reassigned += 1
         }
@@ -284,7 +306,7 @@ final class BatchStore: ObservableObject {
         for photo in allPhotoNodes {
             photo.duration = enabled ? Double(Int.random(in: MotionConfiguration.naturalDurationFrames)) / 30 : 3
             photo.previewReviewed = false
-            photo.state = .ready
+            photo.state = photo.outputNameConflict ? .blocked : .ready
         }
         reloadTree()
         persistManifest()
@@ -300,7 +322,8 @@ final class BatchStore: ObservableObject {
             let alternatives = pool.filter { $0 != photo.effect }
             photo.effect = (alternatives.isEmpty ? pool : alternatives).randomElement() ?? pool[0]
             photo.duration = randomizeDuration ? Double(Int.random(in: MotionConfiguration.naturalDurationFrames)) / 30 : 3
-            photo.state = .ready; photo.errorMessage = nil
+            photo.state = photo.outputNameConflict ? .blocked : .ready
+            if !photo.outputNameConflict { photo.errorMessage = nil }
             photo.previewReviewed = false
         }
         reloadTree()
@@ -311,8 +334,15 @@ final class BatchStore: ObservableObject {
     }
 
     func export(_ scope: SelectionScope) {
-        let photos = photos(for: scope).filter { $0.state != .exporting }
-        guard !photos.isEmpty, !isExporting else { return }
+        guard !isExporting else { return }
+        let candidates = photos(for: scope).filter { $0.state != .exporting }
+        let conflicts = candidates.filter(\.outputNameConflict)
+        let photos = candidates.filter { !$0.outputNameConflict }
+        pendingConflictCount = conflicts.count
+        guard !photos.isEmpty else {
+            statusText = conflicts.isEmpty ? "当前范围没有可导出的图片。" : "已阻止导出：\(conflicts.count) 张图片的输出文件名冲突，请重命名后重新扫描。"
+            return
+        }
         pendingExportIDs = photos.map(\.id)
         let hasOutput = photos.contains { photo in
             guard let path = relativePath(for: photo), let outputURL else { return false }
@@ -370,6 +400,7 @@ final class BatchStore: ObservableObject {
             statusText = cancelled
                 ? "已取消；已完成的 \(succeededCount) 张已保留，可继续导出剩余项目。"
                 : "导出完成：成功 \(succeededCount) 张，失败 \(failedCount) 张。"
+            if pendingConflictCount > 0 { statusText += " 跳过 \(pendingConflictCount) 张同名冲突图片。" }
             currentFile = ""
             persistManifest()
         }

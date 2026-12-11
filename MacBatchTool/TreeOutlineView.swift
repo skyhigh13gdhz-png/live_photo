@@ -192,8 +192,10 @@ struct TreeOutlineView: NSViewRepresentable {
             case .exporting: "导出中…"
             case .exported: "已导出"
             case .failed: "失败"
+            case .blocked: "输出名冲突"
             }
             detail.stringValue = "\(effectName) · \(stateName)\(node.previewReviewed ? " · 已看" : "")"
+            detail.toolTip = node.errorMessage
             if let url = node.url {
                 if thumbnailURL != url {
                     thumbnailTask?.cancel()

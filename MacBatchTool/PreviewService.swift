@@ -9,7 +9,7 @@ actor PreviewService {
 
     func preview(source: URL, effect: MotionEffect, duration: Double) async throws -> URL {
         let values = try source.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-        let key = "\(source.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(effect.rawValue)|\(duration)"
+        let key = "preview-v2|\(source.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(effect.rawValue)|\(duration)"
         let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let output = directory.appendingPathComponent(digest + ".mov")
@@ -22,7 +22,7 @@ actor PreviewService {
         configuration.mode = .motion
         configuration.motionEffect = effect
         configuration.motionIntensity = effect.stillDefaultIntensity
-        configuration.motionIntensity = effect.stillDefaultIntensity
+        configuration.duration = duration
         let renderer = try StillMotionRenderer(sourceURL: source, configuration: configuration, maxDimension: 640)
         let staging = directory.appendingPathComponent(UUID().uuidString + ".mov")
         defer { try? FileManager.default.removeItem(at: staging) }

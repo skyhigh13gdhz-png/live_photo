@@ -10,7 +10,7 @@ struct ScannedImage: Identifiable, Sendable {
 }
 
 enum TreeNodeKind: Equatable { case folder, photo }
-enum ExportState: String { case waiting, previewing, ready, exporting, exported, failed }
+enum ExportState: String { case waiting, previewing, ready, exporting, exported, failed, blocked }
 
 @MainActor
 final class BatchNode: Identifiable {
@@ -26,6 +26,7 @@ final class BatchNode: Identifiable {
     var state: ExportState = .waiting
     var previewReviewed = false
     var errorMessage: String?
+    var outputNameConflict = false
     let byteCount: Int64
     let modifiedAt: Date
 
