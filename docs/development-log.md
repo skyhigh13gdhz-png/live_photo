@@ -47,6 +47,13 @@
 - [Apple Vision 前景实例蒙版 API](https://developer.apple.com/documentation/vision/vninstancemaskobservation/generatescaledmaskforimage%28forinstances%3Afrom%3A%29)
 - [Apple Depth Pro 2 权重用途限制](https://github.com/apple-aiml-research/ml-depth-pro-2)
 
+### 后续诊断：临时样片程序异常退出
+
+- 用户提交的报告指向 `/private/tmp/SpatialDemo.app`、Bundle ID `com.codex.spatial-demo`，不是交付用的 `MacBatchTool.app`。
+- 报告栈顶为 `swift_errorInMain`，没有内存访问错误；对应当时受限运行样片工具时抛出的 `BatchToolError.spatialDepthUnavailable`。临时工具的 async main 没有捕获异常，导致 Swift 将错误升级为进程崩溃。
+- 同一张样片在模型可正常运行的本机验证流程中完成了深度图生成和 JPG/MOV 配对校验。已删除临时 `SpatialDemo.app`，避免再次误开。
+- 正式 Mac 工具的预览和逐图导出都有错误捕获，会把失败显示在界面并继续处理，不会走该临时入口的未捕获异常路径；交付 App 通过 LaunchServices 启动成功。
+
 ## 2026-12-11：导出后打开输出目录
 
 ### 目的
