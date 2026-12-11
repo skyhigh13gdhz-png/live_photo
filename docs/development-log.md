@@ -1,5 +1,52 @@
 # 开发验证记录
 
+## 2026-12-11：Mac 新增空间视差 Live Photo 效果
+
+### 目的
+
+为单张静态图增加“主体相对稳定、背景随镜头产生轻微位移”的空间感效果，并让用户能在批量工具里逐张预览、指定和导出。
+
+### 调研结论
+
+- 单目深度估计可以从一张照片生成近似深度图；配合前景分割、深度位移、轻微背景平移和边缘留白，可合成可播放的 2.5D 动态。它不是苹果头部视角驱动的真正 Spatial Photo，也无法恢复输入照片中被遮挡的真实纹理。
+- 采用 Apple 发布的 Depth Anything V2 Small Core ML 模型；Apple 模型目录列出的包约 49.8 MB、518 × 392 输入，在 M1 Max 上参考推理时间约 33 ms。Small 权重采用 Apache-2.0；Base/Large/Giant 权重许可不同，不纳入应用。Depth Pro 2 权重限研究用途，因此不采用。
+- Vision 前景实例分割 API 可为可识别的主体提供蒙版。分割或深度估计在薄边、反光/透明物、复杂遮挡和低纹理场景可能不准确，因此采用轻幅度并要求逐图预览。
+
+### 改动点
+
+- 在 Mac 工程加入“空间视差”效果，进入静物效果列表、随机效果范围和“本张选择效果”菜单。
+- 随应用打包 Depth Anything V2 Small Core ML 模型及 Apache-2.0 许可；深度图和 Vision 前景蒙版按源文件路径、大小、修改时间生成并缓存，预览和导出共用缓存，磁盘缓存限制 512 MB。
+- 渲染时以首尾归零的平滑轨迹轻微扭曲并平移背景，将前景蒙版合成回静止主体；全分辨率导出与预览使用相同路径，保留少量 overscan 避免边缘露白。
+- 样片验证还发现导出器将相对路径解析成绝对路径，可能在目标目录内错误增加源机路径层级；改为直接相对输出根目录拼接，保证目录树与输入一致。
+- 更新根 README 与 Mac 工具使用说明，明确模型授权、本机推理、首次预览成本和 2.5D 质量边界。
+
+### 预期影响
+
+- 人像等前景实例分割较准确的照片可保持人物稳定，同时让背景轻微运动；商品静物依赖模型估出的深度层次与可用的 Vision 蒙版。
+- 首次预览会做一次深度估计，后续预览、重抽和导出复用缓存；模型文件增加应用体积约 50 MB。
+- 单张图生成的是普通配对 JPG/MOV Apple Live Photo；可见的视差是视频内的 2.5D 动效，非可交互立体影像。
+
+### 潜在风险
+
+- 单目深度不能确保前景/背景边界正确；玻璃镜片、细支架、发丝和多个相交主体可能出现轻微变形或分层错误。
+- 背景位移会暴露原图未包含的区域；overscan 只能留出有限余量，不能真实补全遮挡内容。复杂边缘应通过预览识别并换用普通运镜效果。
+- 目标设备的 Core ML 推理速度和模型内存占用随芯片、系统和同时运行的应用而不同。
+
+### 验收
+
+- Xcode macOS Release 构建通过；使用一张本机眼镜静物照片生成 3 秒样片，配对 JPG/MOV 的 MakerApple 与 QuickTime 标识校验通过。
+- 比较样片中点帧与运动帧，变化集中在未蒙版背景；首尾帧一致，主体蒙版区域基本固定。
+- 输出文件直接出现在样片输出根目录，未再出现源机绝对路径构成的多余子目录。
+- Universal 应用包含 arm64 与 x86_64；随包模型与许可文件齐全，ad-hoc 签名校验、ZIP 完整性检查和本机启动通过。
+- 尚未用“照片”App完成实机相册识别验收；需在新版 App 中播放预览并检查实际目标照片的分割边缘。
+
+### 技术来源
+
+- [Apple Core ML Models：Depth Anything V2 Small](https://developer-mdn.apple.com/machine-learning/models/)
+- [Depth Anything V2 官方代码库与模型许可](https://github.com/DepthAnything/Depth-Anything-V2)
+- [Apple Vision 前景实例蒙版 API](https://developer.apple.com/documentation/vision/vninstancemaskobservation/generatescaledmaskforimage%28forinstances%3Afrom%3A%29)
+- [Apple Depth Pro 2 权重用途限制](https://github.com/apple-aiml-research/ml-depth-pro-2)
+
 ## 2026-12-11：导出后打开输出目录
 
 ### 目的

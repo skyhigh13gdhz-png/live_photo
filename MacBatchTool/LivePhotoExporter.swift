@@ -5,8 +5,7 @@ import ImageIO
 actor LivePhotoExporter {
     func export(source: URL, outputRoot: URL, relativePath: String, effect: MotionEffect,
                 duration: Double, replaceExisting: Bool) async throws {
-        let relativeURL = URL(fileURLWithPath: relativePath)
-        let destinationBase = outputRoot.appendingPathComponent(relativeURL.deletingPathExtension().path)
+        let destinationBase = outputRoot.appendingPathComponent(relativePath).deletingPathExtension()
         let photoURL = destinationBase.appendingPathExtension("jpg")
         let movieURL = destinationBase.appendingPathExtension("mov")
         try FileManager.default.createDirectory(at: photoURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -25,7 +24,9 @@ actor LivePhotoExporter {
         configuration.motionEffect = effect
         configuration.motionIntensity = effect.stillDefaultIntensity
         configuration.duration = duration
-        let renderer = try StillMotionRenderer(sourceURL: source, configuration: configuration)
+        let spatialAssets = effect == .spatialParallax ? try await SpatialParallaxService.shared.assets(for: source) : nil
+        let renderer = try StillMotionRenderer(sourceURL: source, configuration: configuration,
+                                               spatialAssets: spatialAssets)
         let identifier = UUID().uuidString
         try await MovieWriter.write(renderer: renderer, duration: duration, url: stagedMovie,
                                     identifier: identifier, livePhotoMarker: true)

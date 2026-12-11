@@ -8,8 +8,12 @@ struct StillMotionRenderer {
     let source: CIImage
     let configuration: MotionConfiguration
     let outputSize: CGSize
+    private let spatialBase: CIImage?
+    private let spatialDepthMap: CIImage?
+    private let spatialForegroundMask: CIImage?
 
-    init(sourceURL: URL, configuration: MotionConfiguration, maxDimension: Int? = nil) throws {
+    init(sourceURL: URL, configuration: MotionConfiguration, maxDimension: Int? = nil,
+         spatialAssets: SpatialParallaxAssets? = nil) throws {
         guard let imageSource = CGImageSourceCreateWithURL(sourceURL as CFURL, nil),
               let cgImage = CGImageSourceCreateImageAtIndex(imageSource, 0, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             throw BatchToolError.cannotRead(sourceURL)
@@ -22,9 +26,44 @@ struct StillMotionRenderer {
         let scale = maxDimension.map { min(1, Double($0) / Double(max(fullSize.width, fullSize.height))) } ?? 1
         outputSize = CGSize(width: ceil(fullSize.width * scale / 16) * 16,
                             height: ceil(fullSize.height * scale / 16) * 16)
+
+        if configuration.motionEffect == .spatialParallax {
+            guard let spatialAssets else { throw BatchToolError.spatialDepthUnavailable }
+            guard let depth = CIImage(contentsOf: spatialAssets.depthMapURL) else {
+                throw BatchToolError.spatialDepthUnavailable
+            }
+            let foreground = spatialAssets.foregroundMaskURL.flatMap { CIImage(contentsOf: $0) }
+            let sourceSize = source.extent.size
+            let bounds = CGRect(origin: .zero, size: outputSize)
+            let overscan = 1.025
+            let scaleX = outputSize.width / sourceSize.width * overscan
+            let scaleY = outputSize.height / sourceSize.height * overscan
+            let translation = CGAffineTransform(
+                translationX: (outputSize.width - sourceSize.width * scaleX) / 2,
+                y: (outputSize.height - sourceSize.height * scaleY) / 2
+            )
+            func alignToOutput(_ image: CIImage) -> CIImage {
+                let x = scaleX * sourceSize.width / image.extent.width
+                let y = scaleY * sourceSize.height / image.extent.height
+                return image.transformed(by: CGAffineTransform(scaleX: x, y: y))
+                    .transformed(by: translation).cropped(to: bounds)
+            }
+            self.spatialBase = alignToOutput(source)
+            self.spatialDepthMap = alignToOutput(depth)
+            self.spatialForegroundMask = foreground.map(alignToOutput)
+        } else {
+            spatialBase = nil
+            spatialDepthMap = nil
+            spatialForegroundMask = nil
+        }
     }
 
     func frame(progress: Double) -> CIImage {
+        if configuration.motionEffect == .spatialParallax,
+           let spatialBase, let spatialDepthMap {
+            return spatialFrame(progress: progress, base: spatialBase, depth: spatialDepthMap,
+                                foregroundMask: spatialForegroundMask)
+        }
         let bounds = CGRect(origin: .zero, size: outputSize)
         let sourceSize = source.extent.size
         let fill = max(outputSize.width / sourceSize.width, outputSize.height / sourceSize.height)
@@ -44,6 +83,39 @@ struct StillMotionRenderer {
             image = image.transformed(by: rotation)
         }
         return image.cropped(to: bounds)
+    }
+
+    private func spatialFrame(progress: Double, base: CIImage, depth: CIImage,
+                              foregroundMask: CIImage?) -> CIImage {
+        let bounds = CGRect(origin: .zero, size: outputSize)
+        let phase = sin(2 * .pi * min(max(progress, 0), 1))
+        let direction = phase >= 0 ? 1.0 : -1.0
+        let intensityScale = max(0.4, configuration.motionIntensity / 0.08)
+        let amount = abs(phase) * intensityScale
+        let displacement = depth.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: 0.5 * direction, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: 0.12 * direction, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputBiasVector": CIVector(x: 0.5, y: 0.5, z: 0.5, w: 1)
+        ])
+        let depthDisplacedBackground = base.applyingFilter("CIDisplacementDistortion", parameters: [
+            "inputDisplacementImage": displacement,
+            kCIInputScaleKey: outputSize.width * 0.055 * amount
+        ]).cropped(to: bounds)
+        let movedBackground = depthDisplacedBackground.transformed(by: CGAffineTransform(
+            translationX: phase * outputSize.width * 0.01 * intensityScale,
+            y: phase * outputSize.height * 0.003 * intensityScale
+        )).cropped(to: bounds)
+
+        guard let foregroundMask else { return movedBackground }
+        let softMask = foregroundMask.applyingFilter("CIGaussianBlur", parameters: [
+            kCIInputRadiusKey: 1.5
+        ]).cropped(to: bounds)
+        return base.applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: movedBackground,
+            kCIInputMaskImageKey: softMask
+        ]).cropped(to: bounds)
     }
 }
 
@@ -155,6 +227,7 @@ struct MovieWriter {
 
 enum BatchToolError: LocalizedError {
     case cannotRead(URL), encoderSetup, pixelBuffer, pairMetadata, encoding(String), outputExists(URL), noImages
+    case spatialModelUnavailable, spatialDepthUnavailable
     var errorDescription: String? {
         switch self {
         case .cannotRead(let url): "无法读取图片：\(url.lastPathComponent)"
@@ -164,6 +237,8 @@ enum BatchToolError: LocalizedError {
         case .encoding(let reason): "视频编码失败：\(reason)"
         case .outputExists(let url): "输出文件已存在：\(url.lastPathComponent)"
         case .noImages: "所选目录没有受支持的图片。"
+        case .spatialModelUnavailable: "空间视差模型缺失，请重新安装包含模型的 Mac 工具。"
+        case .spatialDepthUnavailable: "无法为这张图片生成有效深度图。"
         }
     }
 }

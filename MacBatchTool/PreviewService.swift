@@ -9,7 +9,7 @@ actor PreviewService {
 
     func preview(source: URL, effect: MotionEffect, duration: Double) async throws -> URL {
         let values = try source.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-        let key = "preview-v2|\(source.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(effect.rawValue)|\(duration)"
+        let key = "preview-v3|\(source.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(effect.rawValue)|\(duration)"
         let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let output = directory.appendingPathComponent(digest + ".mov")
@@ -23,7 +23,9 @@ actor PreviewService {
         configuration.motionEffect = effect
         configuration.motionIntensity = effect.stillDefaultIntensity
         configuration.duration = duration
-        let renderer = try StillMotionRenderer(sourceURL: source, configuration: configuration, maxDimension: 640)
+        let spatialAssets = effect == .spatialParallax ? try await SpatialParallaxService.shared.assets(for: source) : nil
+        let renderer = try StillMotionRenderer(sourceURL: source, configuration: configuration, maxDimension: 640,
+                                               spatialAssets: spatialAssets)
         let staging = directory.appendingPathComponent(UUID().uuidString + ".mov")
         defer { try? FileManager.default.removeItem(at: staging) }
         try await MovieWriter.write(renderer: renderer, duration: duration, url: staging)

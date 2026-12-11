@@ -73,11 +73,11 @@ enum RandomScope: String, CaseIterable, Identifiable, Sendable {
 enum MotionEffect: String, CaseIterable, Identifiable, Hashable, Sendable {
     case zoomIn, zoomOut, panLeft, panRight, panUp, panDown, diagonal
     case fastPush, gentleDrift, handheld1, handheld2, handheld3, overhead4
-    case container5, sidePan6, returnPan7, subtle8
+    case container5, sidePan6, returnPan7, subtle8, spatialParallax
     var id: Self { self }
     static let basicCases: [Self] = [.zoomIn, .zoomOut, .panLeft, .panRight, .panUp, .panDown, .diagonal]
     static let stillCases: [Self] = [.fastPush, .gentleDrift, .handheld1, .handheld2, .handheld3,
-                                    .overhead4, .container5, .sidePan6, .returnPan7, .subtle8]
+                                    .overhead4, .container5, .sidePan6, .returnPan7, .subtle8, .spatialParallax]
     var isStill: Bool { Self.stillCases.contains(self) }
     var stillDefaultIntensity: Double { self == .fastPush ? 0.18 : 0.08 }
     var title: String {
@@ -99,6 +99,7 @@ enum MotionEffect: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .sidePan6: "横移药材 6"
         case .returnPan7: "回摆药材 7"
         case .subtle8: "轻晃药材 8"
+        case .spatialParallax: "空间视差"
         }
     }
 }

@@ -132,6 +132,7 @@ enum StillCaptureTimeline {
 
     static func pose(for effect: MotionEffect, progress: Double, strength: Double) -> Pose {
         let t = min(max(progress, 0), 1)
+        if effect == .spatialParallax { return Pose(zoom: 1, x: 0, y: 0, degrees: 0) }
         if effect == .fastPush { return fast(t, strength) }
         if effect == .gentleDrift { return gentleDrift(t, strength) }
         guard let index = MotionEffect.stillCases.firstIndex(of: effect), index >= 2 else {

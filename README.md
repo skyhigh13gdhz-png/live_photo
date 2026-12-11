@@ -2,7 +2,7 @@
 
 将静态照片转换为带轻微运镜和几何形变的 Apple Live Photo，并直接保存到 iPhone 系统照片。
 
-`codex/ios-app` 保持 iOS App 的开发基线；`codex/mac-batch-tool` 增加独立的原生 macOS 批处理工具。两端共用静物拍摄合集的运镜轨迹。
+`codex/ios-app` 保持 iOS App 的开发基线；`codex/mac-batch-tool` 增加独立的原生 macOS 批处理工具。Mac 版包含 iOS 十种静物运镜，并另外提供本机 Core ML 驱动的“空间视差”效果。
 
 ## 当前状态
 
@@ -20,6 +20,7 @@
 - iOS 26.5 Simulator 构建、单元测试、安装启动和首屏检查已通过。
 - arm64 iPhoneOS 26.5 SDK 无签名构建已通过。
 - 新增原生 macOS 目录批处理 UI：虚拟化目录树、按需动态预览、效果重抽、断点恢复和配对 JPG/MOV 导出。
+- Mac 新增“空间视差”：Core ML 估计单张照片的深度，Vision 提取前景蒙版，轻微移动背景并固定前景，生成 2.5D Live Photo 动效。
 - 下一阶段：真机验收批量生成、7 种运镜、5 种形变及 35 种组合的视觉强度。
 
 ## 文档
@@ -36,7 +37,7 @@
 
 `MacBatchScript/` 是独立脚本版工具：选一个输入目录后，递归查找图片并逐张随机使用静物拍摄合集的 10 种运镜之一；输出目录默认为同级的 `<输入目录名>_live`，保留子目录和图片文件名，生成配对 JPG/MOV Live Photo 文件。适合从 Finder 双击 `.command` 或在终端调用。
 
-`MacBatchTool/` 是对应的原生 macOS UI：支持树形浏览和搜索、手动勾选图片、预览与重抽单张/文件夹/勾选项/全部、随机范围设置，以及逐张导出配对 JPG/MOV。Xcode 工程位于 `MacBatchTool.xcodeproj/`。
+`MacBatchTool/` 是对应的原生 macOS UI：支持树形浏览和搜索、手动勾选图片、预览与重抽单张/文件夹/勾选项/全部、随机范围设置，以及逐张导出配对 JPG/MOV。11 种效果包括原十种静物运镜和空间视差。Xcode 工程位于 `MacBatchTool.xcodeproj/`。
 
 ## 原型参考边界
 
